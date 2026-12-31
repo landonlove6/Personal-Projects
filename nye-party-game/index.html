@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Midnight mix party game</title>
-<meta name="claude:search" content="A New Year's Eve party game for 3 to 8 players sharing one phone, laptop or TV. Players enter names, drop a mirror ball and get a random challenge: hashtag culture phrases, trivia, rank the five, most likely to, a ticking bomb word race, put it in order, copycat memory, charades, dares, hot takes, dice and a little math. It keeps score, throws in occasional surprise cards and runs a live countdown to midnight. Real New Year's Eve photos of Times Square, a glowing crystal ball and marquee-lit cards.">
+<meta name="claude:search" content="A New Year's Eve party game for 3 to 8 players sharing one phone, laptop or TV. Players enter names, drop a mirror ball and get a random challenge: debates, bidding wars, share or steal, face-offs, quick draw, hashtag culture phrases, trivia, rank the five, most likely to, a ticking bomb word race, put it in order, copycat memory, charades, dares, hot takes, dice and a little math. It keeps score, throws in occasional surprise cards and runs a live countdown to midnight. Real New Year's Eve photos of Times Square, a glowing crystal ball and marquee-lit cards.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Doto:wght@900&family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -137,6 +137,11 @@ details{font-size:.85em;margin-top:16px}summary{cursor:pointer;min-height:32px}d
 .stack{display:grid;gap:10px;width:100%;margin:12px 0}.stack button{min-height:64px;border-radius:16px;font-size:1.1em}.card .stack [aria-pressed=true]{background:var(--dark);color:#fff}
 .buzz,.card .buzz{width:min(66vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ff8896,#ff3d55 45%,#c01530);color:#1d0c18;font:900 clamp(32px,10vw,46px)/1 'Big Shoulders Display',Impact,sans-serif;box-shadow:0 10px 0 #7e1024,0 18px 40px rgba(0,0,0,.45);margin:10px auto 26px;display:block}.buzz:active{transform:translateY(8px);box-shadow:0 2px 0 #7e1024}
 .phone #scores,.phone #snow{display:none}.phone .card{animation:none}.phone .name .go{border-radius:12px;box-shadow:none;min-height:48px;font-size:1em}.phone #main{max-width:560px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11.5em),1fr));gap:8px}.games button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;border-radius:12px;padding:.5em .9em;background:var(--c);color:#1d0c18;font-size:.95em;font-weight:600}.games span{font-size:.9em}.games .out{background:var(--mid);color:#fff}
+#pv{position:fixed;inset:0;z-index:4;background:rgba(10,3,9,.8);padding:16px;overflow:auto;display:grid;place-items:center}#pv .panel{background:#1f0e1a;width:min(100%,760px);text-align:center}
+.peek{zoom:.62;margin:8px 0 26px}.peek .card{margin:auto;animation:none}#pvb{position:sticky;bottom:0;background:#1f0e1a;padding:10px 0}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:14px 0 18px}.vs div{background:var(--c);border-radius:14px;padding:14px 8px;overflow-wrap:anywhere;align-self:stretch;display:grid;align-content:center}.vs span{display:block;font:900 clamp(22px,3.4vw,40px)/1.05 'Big Shoulders Display',Impact,sans-serif}.vs i{font:900 1.6em 'Big Shoulders Display',Impact,sans-serif}
+.lamp,.card .lamp{width:100%;min-height:min(46vh,420px);border-radius:20px;background:#b8182f;color:#fff;display:grid;place-items:center;font:900 clamp(60px,12vw,150px)/1 'Big Shoulders Display',Impact,sans-serif}.lamp.on,.card .lamp.on{background:#0c9a55}.lamp b{font-weight:900}
 </style>
 </head>
 <body>
@@ -157,6 +162,12 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- content ---------- */
 // w = how often a category turns up. A .5 pair (the two math games) shares one slot per shuffle.
 const CATS={
+ court:{n:'Plead your case',c:'#ffd166',w:2},
+ bid:{n:'Bet you can’t',c:'#8fd6f2',w:2},
+ steal:{n:'Share or steal',c:'#ff8f8f',w:2},
+ face:{n:'Face-off',c:'#ff9a76',w:2},
+ draw:{n:'Quick draw',c:'#a5e6b8',w:2},
+ close:{n:'Closest wins',c:'#c5b3f5',w:2},
  rank:{n:'Priorities',c:'#ffa3c4',w:3},
  tags:{n:'Tag talk',c:'#8fd6f2',w:3},
  trivia:{n:'Trivia',c:'#ffd166',w:3},
@@ -171,9 +182,61 @@ const CATS={
  dare:{n:'Dare',c:'#ff8f8f',w:1},
  rush:{n:'Number rush',c:'#8fd6f2',w:.5},
  make:{n:'Make 24',c:'#ffd166',w:.5}};
-const GROUP=['rank','tags','trivia','likely','bomb','beat','dice','duel','make'];
+const GROUP=['bid','draw','close','rank','tags','trivia','likely','bomb','beat','dice','duel','make'];
 // Sip rules: about one card in three carries one, when drink cards are on.
-const SIP={rank:'0 or 1 match? The guessers all sip. 4 or more? The ranker sips.',tags:'Whoever wins a tag picks someone to sip.',trivia:'Wrong answer? Take a sip.',likely:'Whoever gets the most fingers takes a sip.',bomb:'Caught with it at the boom? Take a sip.',beat:'Break the pattern, take a sip.',act:'Under 4 right? The guesser sips. 4 or more? Everyone else does.',take:'Everyone who voted with the smaller side sips.',order:'Wrong order? You and a helper both sip.',dice:'Still standing when a 1 hits? Take a sip.',duel:'Stuck with the last sparkler? Take a sip.',dare:'Nail it and pick two people to sip. Chicken out and it’s you.',rush:'Room bets over or under 12. Wrong side sips.',make:'Whoever solves it picks someone to sip.'};
+const SIP={court:'The loser of the case takes a sip.',bid:'Miss your number? Take a sip.',steal:'Anyone who steals takes a sip.',face:'The loser takes a sip.',draw:'Last one to react takes a sip.',close:'Furthest guess takes a sip.',rank:'0 or 1 match? The guessers all sip. 4 or more? The ranker sips.',tags:'Whoever wins a tag picks someone to sip.',trivia:'Wrong answer? Take a sip.',likely:'Whoever gets the most fingers takes a sip.',bomb:'Caught with it at the boom? Take a sip.',beat:'Break the pattern, take a sip.',act:'Under 4 right? The guesser sips. 4 or more? Everyone else does.',take:'Everyone who voted with the smaller side sips.',order:'Wrong order? You and a helper both sip.',dice:'Still standing when a 1 hits? Take a sip.',duel:'Stuck with the last sparkler? Take a sip.',dare:'Nail it and pick two people to sip. Chicken out and it’s you.',rush:'Room bets over or under 12. Wrong side sips.',make:'Whoever solves it picks someone to sip.'};
+// What the menu says about each game: who plays, how it works, what it's worth.
+const INFO={
+ court:['Two players, the room decides','You get opposite sides of a silly debate and 20 seconds each to argue it. Then the room votes.','3 points to the winner'],
+ bid:['Everyone','Bid on how many things you can name in 30 seconds. The highest bidder has to do it out loud.','4 points if they make it. If not, everyone else gets 1'],
+ steal:['Two players, everyone heckles','Six points on the table. Make promises, then secretly share or steal.','Share: 3 each. Steal from a sharer: 5. Both steal: the room gets 1 each'],
+ face:['Two players, on your feet','A quick head-to-head challenge, like a paper toss, a stare-down or a dance battle.','3 points to the winner'],
+ draw:['Everyone','Wait for the screen to turn green, then react first. Jump early and you’re out.','3 points for the fastest'],
+ close:['Everyone','Guess a number nobody knows for sure. The closest guess wins.','3 points'],
+ rank:['One ranks, the room guesses','One player secretly ranks five things from love to loathe. Everyone else argues out the order.','1 point per match. The ranker gets 3 if the room matches 3 or more'],
+ tags:['Everyone','Crack the hashtag: each letter starts a word in a song, movie or saying.','2 points each, or 1 after a clue'],
+ trivia:['Everyone','Music, movies, sports and 2026. Everyone answers at the same time.','2 points for each right answer'],
+ likely:['Everyone','Who in this room would do it? Everyone points or votes at once.','2 points for voting with the majority'],
+ bomb:['Everyone','Name something in the category and pass it on before the bomb blows.','1 point to everyone who isn’t holding it'],
+ beat:['Everyone, one after another','Repeat the color pattern. It grows every time it’s passed.','1 point to everyone except the player who slips'],
+ act:['One guesses, everyone acts','The guesser faces away from the TV while the whole room acts out the words.','1 point per word in 60 seconds'],
+ take:['One predicts, the room votes','A spicy opinion. Guess whether most of the room agrees.','3 points for reading the room'],
+ order:['One plays, everyone meddles','Put four things in the right order while the room helps, or lies.','3 points for a perfect order'],
+ dice:['Everyone','The pot grows with every roll. Bank it, or stay in and risk a 1.','1 point for every 4 in the pot'],
+ duel:['Everyone, one after another','Take 1, 2 or 3 sparklers. Don’t get stuck with the last one.','1 point to everyone else'],
+ dare:['One performs, the room judges','A silly dare. The room decides if it counts.','3 points'],
+ rush:['One player','45 seconds of quick mental math.','1 point per right answer, minus 1 per miss'],
+ make:['Everyone','Use four numbers to make 24. First to shout it wins.','3 points']};
+// Plead your case: topic, side one, side two.
+const CASES=`The best food on earth|Tacos|Pizza
+The greatest of all time|LeBron|Jordan
+The better superpower|Flying|Invisibility
+The better music decade|The 90s|The 2000s
+The best wing|Flats|Drums
+The worse crime|Eating your leftovers|Spoiling the show
+The better performer|Beyoncé|Michael Jackson
+The bigger red flag|Rude to waiters|Always late
+The better vacation|Beach|Mountains
+The better pet|Dogs|Cats
+The better coast|West Coast|East Coast
+The better sport to watch|Football|Basketball
+The better holiday|Thanksgiving|Christmas
+The better life|Rich and unknown|Famous and broke
+The better dip|Ranch|Hot sauce
+Who pays on a first date|Whoever asked|Split it
+The worse roommate|Never cleans|Never leaves
+More annoying|Slow walkers|Loud chewers
+The right time to shower|Morning|Night
+Better in a zombie apocalypse|A pickup truck|A great cook
+Worse to lose|Your phone|Your wallet
+The better season|Summer|Fall
+The better breakfast|Pancakes|Waffles
+The better night|Going out|Staying in`.split('\n').map(x=>x.split('|'));
+const FACES=["Rock, paper, scissors. Best of three.","Thumb war. One round.","Staring contest. First to blink or laugh loses.","Stand on one foot with your eyes closed. Longest wins.","Paper toss. Three shots each into a cup or a trash can.","Dance battle, ten seconds each. The room picks the winner.","Hum a song. First to get the room to guess it wins.","Hold a wall sit. Longest wins.","Say “toy boat” five times fast. The cleanest run wins.","Spin a coin. The longest spin wins.","Tell a joke. First one to laugh loses.","Paper airplanes. Fold one and throw. Farthest wins.","Say the alphabet backwards from M. First to A wins.","Best impression of someone in this room. The room picks.","Bottle flip. First to land one wins.","Compliment battle. First to repeat, pause or laugh loses."];
+// Closest wins: question, answer, note.
+const NUMS=[["How many points did LeBron score the night he broke the NBA scoring record?",38],["How many episodes of “Friends” are there?",236],["How many episodes of “The Fresh Prince of Bel-Air” are there?",148],["How many bones are in an adult human body?",206],["In what year did the Lakers move to Los Angeles?",1960],["How many career regular-season points did Kobe Bryant score?",33643],["How many feet tall is the Empire State Building, antenna included?",1454],["How many keys are on a piano?",88],["How many dots are on a pair of dice?",42],["How many minutes are in a week?",10080],["What is the hottest air temperature ever recorded in Death Valley, in Fahrenheit?",134],["In what year did Disneyland open?",1955],["In what year was the first Super Bowl played?",1967],["In what year did Hawaii become a state?",1959],["How many tiles come in a standard English Scrabble set?",100],["How many countries are members of the United Nations?",193],["How many elements are on the periodic table?",118],["In what year was Beyoncé born?",1981],["How many feet tall is Mount Everest?",29032],["In what year did YouTube launch?",2005],["In what year did Michael Jackson’s “Thriller” album come out?",1982],["How many yards long is a football field, both end zones included?",120]];
+// Do it or sip: the player who is up next picks one.
+const DOSIP=["Do your best LeBron chalk toss, with sound effects.","Hold a plank for 20 seconds.","Speak in an accent until your next turn.","Do 10 jumping jacks while singing.","Let the room pick a selfie face, and take the picture.","Sing the chorus of any 90s R&B song.","Beat the player on your left at rock, paper, scissors.","Make someone laugh in 15 seconds.","Name six Beyoncé songs in 15 seconds.","Name eight NFL teams in 15 seconds.","Do a catwalk across the room and hit a pose.","Balance your phone on your head for 15 seconds.","Give a toast to the player on your right. Make it good.","Land a paper ball in a cup within three tries.","Say your full name backwards, letter by letter.","Do a touchdown dance the whole room approves of.","Tell the room your most embarrassing 2026 moment.","Guess what time it is without looking. Within five minutes counts."];
 // Priorities: one player ranks five of these from love to loathe, the room guesses the order.
 const THINGS="Sunday naps|Airport food|Being on time|Group chats|Free samples|Long road trips|Waking up early|A clean kitchen|Surprise parties|Karaoke|Hot wings|The window seat|Reality TV|Leftovers|Cold weather|Small talk|New sneakers|Camping|Winning an argument|Spicy food|Meal prep|Scary movies|Courtside seats|Tax refunds|Slow walkers|Online shopping|A good hair day|Breakfast in bed|Assembling furniture|Dancing at weddings|Phone calls|Late-night tacos|Hotel robes|Cruises|Beach days|Traffic|Making the bed|Extra sauce|Theme parks|Voice notes|Concerts|Doing laundry|Getting dressed up|Champagne|Brunch|Gym selfies|Fantasy football|Podcasts|Old-school R&B|Candles|Potato salad|Board games|Matching pajamas|Self-checkout|Canceled plans|Sitting in the front row|Black coffee|Pop-up ads|Potlucks|Sleeping in|Family reunions|Baby showers|A full gas tank|Massages|Fireworks|The snooze button|Mac and cheese|Rainy days|Unlimited PTO|Splitting the bill|First class|Your phone at 100%|Uninvited guests|Halftime shows|Dessert first|Being right|Mosquitoes|Paying off a bill|Doing the dishes|Compliments from strangers".split('|');
 const LIKELY="cry at a commercial|become famous by accident|survive a zombie apocalypse|text the wrong person|show up late to their own party|win a reality show|forget where they parked|spend a whole paycheck in one weekend|start a dance circle|fall asleep before midnight|talk their way out of a ticket|laugh at the worst possible time|move to another country on a whim|win an argument with a referee|eat someone else's leftovers|go viral in 2027|adopt five dogs|become a millionaire|break a resolution by January 2|plan the whole group trip|cancel the whole group trip|get lost with the GPS on|sing the wrong words with full confidence|binge a full season in one day|make friends with the DJ|start a business in 2027|turn board game night into a war|send a 10-minute voice note|bring a full plate home from the party|lose their phone while holding it".split('|');
@@ -335,13 +398,13 @@ const ACTS="Popping a champagne cork|The Times Square ball|Free throw|Proposing 
 const DARES=["Give a 20-second sports commentary on what everyone is doing right now.","Do your best end-zone celebration. Full commitment.","Talk like a movie-trailer narrator until your next turn.","Say the alphabet backwards. You get three mistakes.","Let the group pick a pose. Hold it for 30 seconds without laughing.","Give a heartfelt acceptance speech for “Snack of the Year”.","Freestyle four lines that rhyme with “cheers”.","Balance on one foot while the group counts to 27.","Do an impression of someone in the room until somebody guesses who.","Sing the chorus of the last song you played.","Count down from 20 in a different voice every five numbers.","Moonwalk across the room.","Give everyone in the room a real compliment in under 30 seconds.","Sell the nearest object like it costs a million dollars.","Get through 15 seconds of eye contact with the player on your left. No smiling.","Invent a handshake with the player on your right and show it off.","Name 10 things you did in 2026 in 20 seconds.","Do your best slow-motion replay of a game-winning shot.","Let the group choose a song. Dance to it for 20 seconds.","Recite the 7 times table up to 84 with no mistakes."];
 const TAKES=["Pineapple belongs on pizza.","New Year's resolutions are a waste of time.","A hot dog is a sandwich.","LeBron is the greatest of all time.","Staying in beats going out on New Year's Eve.","The movie is never better than the book.","Morning people are happier.","Cereal is a perfectly good dinner.","Texting “k” is rude.","It is fine to recline your seat on a plane.","Breakfast is the best meal of the day.","You should always split the bill evenly.","Cold pizza is better than hot pizza.","Arriving 20 minutes late to a party is on time.","Dogs are better than cats.","Die Hard is a Christmas movie.","Money can buy happiness.","2027 will be better than 2026.","Everyone should be able to cook five dishes.","Halftime shows are better than the game.","Socks with sandals can look good.","You could survive a week without your phone."];
 // Surprise cards. {d} becomes the chosen kind of drink.
-const DRINKS=["Whoever is in the lead raises a glass and takes a sip of {d}.","Everyone wearing black takes a sip of {d}.","Rock, paper, scissors with the player on your left. Loser takes a sip of {d}.","Everybody clinks glasses. Last one to clink takes a sip of {d}.","Pick a drinking buddy. You both take a sip of {d}.","Water round! Everyone gets a glass of water. Yes, the leader too.","Make a toast to something great from 2026. Everyone takes a sip of {d}.","Whoever checked their phone last takes a sip of {d}.","Most likely to be asleep by 12:15? Point on three. Most fingers takes a sip of {d}.","Never have I ever: the player whose turn is next says one. If you have done it, take a sip of {d}.","Name a rapper or singer, go around the room, no repeats. First to freeze takes a sip of {d}.","Last place gets to pick who takes a sip of {d}.","Last person to touch their nose takes a sip of {d}.","Two truths and a lie: the next player tells three. Everyone fooled takes a sip of {d}.","Everyone who broke a 2026 resolution takes a sip of {d}. Be honest.","Name movies set in Los Angeles, go around the room. First to freeze takes a sip of {d}.","Thumb master! Next player: put your thumb on the table any time in the next three turns. Last to copy takes a sip of {d}.","Categories: next player picks one. Go around until someone blanks. They take a sip of {d}.","No first names until the next surprise card. Slip up and take a sip of {d}.","Everyone holding a drink right now takes a sip of {d}. Empty-handed? Go get one.","Left hand only until the next surprise card. Get caught and take a sip of {d}.","Left side of the room against the right: loudest “Happy New Year” wins. Losers take a sip of {d}.","Best 2026 story in ten seconds each. The room picks the weakest, who takes a sip of {d}.","Staring contest between the top two scores. Loser takes a sip of {d}."];
+const DRINKS=["Whoever is in the lead raises a glass and takes a sip of {d}.","Everyone wearing black takes a sip of {d}.","Rock, paper, scissors with the player on your left. Loser takes a sip of {d}.","Everybody clinks glasses. Last one to clink takes a sip of {d}.","Pick a drinking buddy. You both take a sip of {d}.","Water round! Everyone gets a glass of water. Yes, the leader too.","Make a toast to something great from 2026. Everyone takes a sip of {d}.","Whoever checked their phone last takes a sip of {d}.","Most likely to be asleep by 12:15? Point on three. Most fingers takes a sip of {d}.","Never have I ever: the player whose turn is next says one. If you have done it, take a sip of {d}.","Name a rapper or singer, go around the room, no repeats. First to freeze takes a sip of {d}.","Last place gets to pick who takes a sip of {d}.","Last person to touch their nose takes a sip of {d}.","Two truths and a lie: the next player tells three. Everyone fooled takes a sip of {d}.","Everyone who broke a 2026 resolution takes a sip of {d}. Be honest.","Name movies set in Los Angeles, go around the room. First to freeze takes a sip of {d}.","Thumb master! Next player: put your thumb on the table any time in the next three turns. Last to copy takes a sip of {d}.","Categories: next player picks one. Go around until someone blanks. They take a sip of {d}.","No first names until the next surprise card. Slip up and take a sip of {d}.","Everyone holding a drink right now takes a sip of {d}. Empty-handed? Go get one.","Left hand only until the next surprise card. Get caught and take a sip of {d}.","Left side of the room against the right: loudest “Happy New Year” wins. Losers take a sip of {d}.","Best 2026 story in ten seconds each. The room picks the weakest, who takes a sip of {d}.","Staring contest between the top two scores. Loser takes a sip of {d}.","Everyone race to touch something red. Last one takes a sip of {d}.","First and last place: thumb war. Loser takes a sip of {d}.","Freeze! Whoever moves first takes a sip of {d}.","Start a wave around the room, twice. Whoever breaks it takes a sip of {d}.","Rhyme battle: the next player says a word. Go around with rhymes. First to blank takes a sip of {d}.","Paper ball, one cup, one shot each. Everyone who misses takes a sip of {d}.","Count to 20 as a group, one voice at a time. If two people talk at once, those two sip {d} and you start over. Three tries.","Everyone strike a pose. The leader picks the worst one, who takes a sip of {d}."];
 const TWISTS=[["Double up","The next turn is worth double points.","double"],["Comeback kid","Last place gets 2 free points.","last"],["Tip jar","Hand 1 free point to any player you like.","gift"],["Seat swap","Everyone stands up and finds a new seat. The turn order stays the same.",""],["Group photo","Squeeze in and take a picture. Everyone gets 1 point.","all"]];
 const LEN={3:'Quick, 3 rounds',6:'Full, 6 rounds',0:'Play until midnight'},POUR={any:'On, any drink',soft:'On, alcohol-free',off:'Off'};
 
 /* ---------- state ---------- */
 const KEY='midnight-mix-1';
-const fresh=()=>({phase:'setup',names:['','','','',''],len:0,pour:'any',on:Object.keys(CATS),scores:[],turn:0,used:{},bag:[],card:null,next:2,sips:0,lastSip:-9,seen:[],last:[],seat:[],v:3,hist:[],mute:false,mult:1});
+const fresh=()=>({phase:'setup',names:['','','','',''],len:0,pour:'any',on:Object.keys(CATS),scores:[],turn:0,used:{},bag:[],card:null,next:2,sips:0,lastSip:-9,seen:[],last:[],seat:[],v:4,hist:[],mute:false,mult:1});
 let S=fresh();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const nm=i=>S.names[i].trim()||'Player '+(+i+1),who=()=>S.turn%S.scores.length,E=i=>esc(nm(i));
@@ -384,6 +447,10 @@ const nextCat=()=>{const i=who();let seen=S.seen[i]||[],o=S.on.filter(k=>!seen.i
 const make=k=>{const c={k,step:0};
  if(k==='tags')Object.assign(c,{t:[0,0,0].map(()=>deal(k,TAGS.length)),at:0,won:{}});
  if(k==='order'){c.i=deal(k,ORDER.length);c.o=shuf([1,2,3,4]);c.p=[]}
+ if(['court','steal','face'].includes(k))c.foe=pick(S.scores.map((_,i)=>i).filter(i=>i!==who()));
+ if(k==='court')Object.assign(c,{i:deal(k,CASES.length),flip:R(2)});
+ if(k==='face')c.i=deal(k,FACES.length);if(k==='close')c.i=deal(k,NUMS.length);
+ if(k==='bid')Object.assign(c,{i:deal(k,BOMBS.length),bid:2,cur:null,got:0});
  if(k==='rank'){const u=[];while(u.length<5){const i=deal(k,THINGS.length);if(!u.includes(i))u.push(i)}Object.assign(c,{t:u,g:[],a:[]})}
  if(k==='likely'){c.i=deal(k,LIKELY.length);c.sel=[]}
  if(k==='bomb')c.i=deal(k,BOMBS.length);
@@ -404,19 +471,25 @@ const finish=(d,msg,sub='')=>{const pts=Object.entries(d).filter(([,v])=>v);S.hi
  pts.forEach(([i,v])=>S.scores[i]=Math.max(0,S.scores[i]+v*S.mult));S.card.res={msg,sub,pts:pts.map(([i,v])=>`${nm(i)} +${v*S.mult}`).join(', ')};S.card.end=0;S.mult=1;S.phase='result';pts.length?win():lose();render()};
 const advance=()=>{S.turn++;if(S.len&&S.turn>=S.len*S.scores.length)S.phase='end';
  else if(S.turn>=S.next){S.next=S.turn+3+R(2);S.phase='surprise';
-  S.sips=(S.sips||0)+1;if(S.pour!=='off'&&S.sips%4!==0){S.sur={t:'Surprise pour',x:DRINKS[deal('drink',DRINKS.length)].replace('{d}',S.pour==='soft'?'something alcohol-free':'whatever you’re having'),a:'',pour:1}}
+  S.sips=(S.sips||0)+1;if(S.pour!=='off'&&S.sips%4===2){S.sur={t:nm(who())+': do it or sip',x:DOSIP[deal('dosip',DOSIP.length)],a:'dosip',pour:1}}
+  else if(S.pour!=='off'&&S.sips%4!==0){S.sur={t:'Surprise pour',x:DRINKS[deal('drink',DRINKS.length)].replace('{d}',S.pour==='soft'?'something alcohol-free':'whatever you’re having'),a:'',pour:1}}
   else{const t=TWISTS[deal('twist',TWISTS.length)];S.sur={t:t[0],x:t[1],a:t[2]}}win()}
  else S.phase='spin';if(S.phase==='end')win();render()};
 const undo=()=>{const h=S.hist.pop();if(!h)return;const{names,mute,used,hist,seat}=S;S={...JSON.parse(h),names,mute,used,hist,seat};render()};
 const best=()=>{const m=Math.max(...S.scores);return S.scores.map((v,i)=>v===m?i:-1).filter(i=>i>=0)};
-const PHONE_KINDS=['trivia','likely','take','rank','tags','bomb','dice'];
-const RUN={rush:45,act:60};const timed=c=>RUN[c.k]||c.k==='bomb';
+const PHONE_KINDS=['court','bid','steal','draw','close','trivia','likely','take','rank','tags','bomb','dice'];
+const RUN={rush:45,act:60,court:20,bid:30};const timed=c=>RUN[c.k]||c.k==='bomb'||c.k==='draw';
+// Who votes on a phone card.
+const voters=c=>S.scores.map((_,i)=>i).filter(i=>c.k==='court'?i!==who()&&i!==c.foe:c.k==='steal'?i===who()||i===c.foe:true);
+const sideOf=(c,p)=>CASES[c.i][(p===who())!==!!c.flip?1:2];
 const go={
  start,drop,again,undo,advance,
  add(){S.names.push('');render();$('#n'+(S.names.length-1)).focus()},
  del(i){S.names.splice(i,1);S.seat.splice(i,1);render()},
  len(v){S.len=+v;render()},pour(v){S.pour=v;render()},
- cat(k){S.on=S.on.includes(k)?S.on.filter(x=>x!==k):[...S.on,k];if(!S.on.length)S.on=[k];S.bag=[];render()},
+ cat(k){pv=k;preview()},pvgo(n){const K=Object.keys(CATS);pv=K[(K.indexOf(pv)+ +n+K.length)%K.length];preview()},pvclose(){const k=pv;pv=null;preview();$(`[data-a="cat:${k}"]`)?.focus()},
+ toggle(k){S.on=S.on.includes(k)?S.on.filter(x=>x!==k):[...S.on,k];if(!S.on.length)S.on=[k];render();preview()},
+ preset(p){S.on={all:Object.keys(CATS),loud:['court','bid','steal','face','draw','close','tags','trivia','likely','bomb','rank','dice'],nomath:Object.keys(CATS).filter(k=>k!=='rush'&&k!=='make')}[p];render()},
  mute(){S.mute=!S.mute;render();beep(660)},
  full(){const e=document.documentElement;try{(document.fullscreenElement?document.exitFullscreen():e.requestFullscreen())?.catch(()=>{})}catch{}},
  finish(){S.phase='end';render();win()},setup(){S.phase='setup';S.card=null;render()},
@@ -440,8 +513,14 @@ const go={
  light(){const c=S.card;c.step=1;c.cur=who();c.end=Date.now()+(16+Math.random()*24)*1000;beep(300);render()},
  held(i){const d={};S.scores.forEach((_,j)=>{if(j!==+i)d[j]=1});finish(d,nm(i)+' got burned','Everyone else scores.')},
  // Phones: one private vote per player. The card scores itself when everyone is in.
- v(x,me){const c=S.card;if(!c.ph||me==null||c.step)return;const ok=c.k==='trivia'?[1,2,3,4].includes(+x):c.k==='likely'?x in S.scores:c.k==='take'&&['agree','disagree'].includes(x);if(!ok)return;c.v[me]=x;beep(500+Object.keys(c.v).length*80,.08);Object.keys(c.v).length>=S.scores.length?go.tally():render()},
+ v(x,me){const c=S.card;if(!c.ph||me==null||!voters(c).includes(me)||(c.k==='court'?c.step!==3:c.k==='draw'?!c.step||me in c.v:c.step))return;
+  if(c.k==='draw')x=c.step===1?-1:Math.min(5000,Math.max(60,Math.round(+x)||5000));if(c.k==='close')x=Math.round(+x);
+  const ok={trivia:()=>[1,2,3,4].includes(+x),likely:()=>x in S.scores,take:()=>['agree','disagree'].includes(x),court:()=>+x===who()||+x===c.foe,steal:()=>['share','steal'].includes(x),draw:()=>true,close:()=>Number.isFinite(x)&&Math.abs(x)<1e9}[c.k];if(!ok?.())return;c.v[me]=x;beep(500+Object.keys(c.v).length*80,.08);Object.keys(c.v).length>=voters(c).length?go.tally():render()},
  tally(){const c=S.card,v=Object.entries(c.v),d={};if(!c.ph)return;
+  if(c.k==='court'){const a=v.filter(([,x])=>+x===who()).length,b=v.length-a;return go.judge(a===b?'tie':a>b?who():c.foe)}
+  if(c.k==='steal')return v.length<2?undefined:go.split((c.v[who()]==='steal'?1:0)+(c.v[c.foe]==='steal'?2:0));
+  if(c.k==='close'){if(!v.length)return finish({},'No guesses','The answer: '+NUMS[c.i][1]);const a=NUMS[c.i][1],m=Math.min(...v.map(([,x])=>Math.abs(x-a)));v.forEach(([i,x])=>{if(Math.abs(x-a)===m)d[i]=3});return finish(d,'The answer: '+a.toLocaleString('en-US',{useGrouping:a>9999}),v.sort((p,q)=>Math.abs(p[1]-a)-Math.abs(q[1]-a)).map(([i,x])=>nm(i)+' said '+x).join(', '))}
+  if(c.k==='draw'){const g=v.filter(([,x])=>x>0).sort((p,q)=>p[1]-q[1]),e=v.filter(([,x])=>x<0);if(g[0])d[g[0][0]]=3;if(g.length>2)d[g[1][0]]=1;return finish(d,g[0]?nm(g[0][0])+' is the fastest':'Nobody got it',[...g.map(([i,x])=>`${nm(i)} ${(x/1000).toFixed(2)}s`),...e.map(([i])=>nm(i)+' jumped early')].join(', '))}
   if(c.k==='trivia'){v.forEach(([i,x])=>{if(+x===1)d[i]=2});const n=Object.keys(d).length;return finish(d,n?(n===S.scores.length?'Everybody got it':n===1?nm(Object.keys(d)[0])+' got it alone':n+' of you got it'):'Stumped the room','The answer: '+TRIVIA[c.i][1])}
   const cnt={};v.forEach(([i,x])=>{if(c.k==='likely'||+i!==who())cnt[x]=(cnt[x]||0)+1});const top=Math.max(0,...Object.values(cnt)),W=Object.keys(cnt).filter(x=>cnt[x]===top);
   if(c.k==='likely'){v.forEach(([i,x])=>{if(W.includes(''+x))d[i]=W.length>1?1:2});return finish(d,W.length===1?nm(W[0])+', the room has spoken':W.length?'A tie: '+W.map(nm).join(' and '):'Nobody voted','Most likely to '+LIKELY[c.i]+(W.length===1?`: ${top} vote${top>1?'s':''}`:''))}
@@ -451,6 +530,18 @@ const go={
  nobuzz(){const c=S.card;(c.miss??=[]).push(c.buzz);c.buzz=null;beep(180,.25,0,'sawtooth');render()},
  pass(_,me){const c=S.card;if(c.k!=='bomb'||c.step!==1||(me!=null&&me!==c.cur))return;c.cur=(c.cur+1)%S.scores.length;beep(620,.06);render()},
  phones(){net.open=!net.open;panel()},connect(){net.host()},kick(i){S.seat[i]=null;render();panel()},
+ argue(){const c=S.card;c.step=1;c.end=Date.now()+20000;beep(880);render()},
+ judge(i){const c=S.card;if(i==='tie')return finish({[who()]:1,[c.foe]:1},'Dead even','One point each.');finish({[i]:3},nm(i)+(c.k==='court'?' wins the case':' takes it'),c.k==='court'?`${CASES[c.i][0]}: ${sideOf(c,+i)}`:'')},
+ raise(i,me){const c=S.card;if(me!=null)i=me;i=+i;if(c.k!=='bid'||c.step||c.cur===i)return;c.bid++;c.cur=i;beep(400+c.bid*40);render()},
+ sold(){const c=S.card;if(c.cur==null)return;c.step=1;c.end=Date.now()+30000;beep(880);render()},
+ one(){const c=S.card;if(c.k!=='bid'||c.step!==1)return;c.got++;c.n=(c.n||0)+1;beep(600+c.got*40);if(c.got>=c.bid)return finish({[c.cur]:4},nm(c.cur)+' did it!',`Named all ${c.bid}.`);render()},
+ split(x){const c=S.card,a=who(),b=c.foe;x=+x;if(x===0)return finish({[a]:3,[b]:3},'They both shared','Beautiful. Suspicious, but beautiful.');if(x===3)return finish(Object.fromEntries(S.scores.map((_,i)=>i).filter(i=>i!==a&&i!==b).map(i=>[i,1])),'Both of them stole!','They get nothing. The room collects.');const t=x===1?a:b,o=x===1?b:a;finish({[t]:5},nm(t)+' stole it',nm(o)+' trusted the wrong person.')},
+ arm(){const c=S.card;c.step=1;c.end=Date.now()+2500+Math.random()*5000;beep(300);render()},
+ near(i){finish({[i]:3},nm(i)+' was closest','The answer: '+NUMS[S.card.i][1])},
+ // A clock ran out on a card that isn't scored by time alone.
+ timeup(){const c=S.card;c.end=0;if(c.k==='court'){beep(300,.4);c.step++;if(c.step===2)c.end=Date.now()+20000;return render()}
+  if(c.k==='draw'){if(c.step===1){c.step=2;beep(1300,.3);if(c.ph)c.end=Date.now()+5000;return render()}return go.tally()}
+  const d={};S.scores.forEach((_,i)=>{if(i!==c.cur)d[i]=1});finish(d,nm(c.cur)+` stopped at ${c.got}`,`The bid was ${c.bid}. Everyone else scores.`)},
  clue(){S.card.clue=1;beep(500);render()},
  watch(){const c=S.card;if(playing)return;c.pos=0;playing=c;render();c.seq.forEach((v,i)=>{setTimeout(()=>{if(S.card!==c)return;$('#pad'+v)?.classList.add('lit');beep(PAD[v],.3)},400+i*620);setTimeout(()=>$('#pad'+v)?.classList.remove('lit'),800+i*620)});setTimeout(()=>{playing=null;if(S.card!==c||S.phase!=='card')return;c.step=1;render()},500+c.seq.length*620)},
  pad(v){const c=S.card;if(c.k!=='beat'||c.step!==1||playing)return;if(+v!==c.seq[c.pos]){const d={};S.scores.forEach((_,i)=>{if(i!==c.cur)d[i]=1});return finish(d,nm(c.cur)+' lost the beat',`It got to ${c.seq.length} in a row. Everyone else scores.`)}beep(PAD[v],.2);if(++c.pos<c.seq.length)return $('#pos').textContent=`${c.pos} of ${c.seq.length}`;c.seq.push(R(4));c.pos=0;c.step=0;c.cur=(c.cur+1)%S.scores.length;win();render()},
@@ -462,7 +553,7 @@ const go={
  did(v){finish(+v?{[who()]:3}:{},+v?'Dare done':'Chickened out')},
  guess(v){S.card.g=v;S.card.step=1;beep(700);render()},
  vote(v){const c=S.card,hit=v===c.g;finish(v==='tie'?{[who()]:1}:hit?{[who()]:3}:{},v==='tie'?'A split room':hit?'Read the room':'Misread the room')},
- sur(i){const a=S.sur.a,s=S.scores;if(a==='double')S.mult=2;if(a==='all')s.forEach((_,j)=>s[j]++);if(a==='last'){const m=Math.min(...s);s.forEach((v,j)=>{if(v===m)s[j]+=2})}if(a==='gift')s[+i]++;S.hist=[];S.phase='spin';render()},
+ sur(i){const a=S.sur.a,s=S.scores;if(a==='double')S.mult=2;if(a==='all')s.forEach((_,j)=>s[j]++);if(a==='last'){const m=Math.min(...s);s.forEach((v,j)=>{if(v===m)s[j]+=2})}if(a==='gift')s[+i]++;if(a==='dosip'&&i==='did')s[who()]++;S.hist=[];S.phase='spin';render()},
  closeover(v){party.close(v)}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const[a,v]=b.dataset.a.split(':');remote?remote.tap(a,v):go[a](v)}});
 document.addEventListener('input',e=>{if(/^n\d+$/.test(e.target.id)){S.names[+e.target.id.slice(1)]=e.target.value;save()}});
@@ -473,7 +564,15 @@ const B=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
 const people=(a,skip=-1)=>`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(8.2em,1fr))">${S.scores.map((_,i)=>i===skip?'':B(a+':'+i,E(i))).join('')}</div>`;
 const timer=c=>`<div class="bar"><i id="left" style="width:100%"></i></div>`;
 const sipBar=k=>`<div class="sip"><svg viewBox="0 0 24 34" aria-hidden="true"><path d="M5 2h14l-2 14a5 5 0 0 1-10 0z" fill="#fff"/><path d="M6 8h12l-1.200 8a5 5 0 0 1-9.600 0z" fill="#e8860c"/><path d="M12 21v10M7 32h10" stroke="#1d0c18" stroke-width="2.500" stroke-linecap="round"/></svg>${SIP[k]}</div>`;
+const VS=c=>`<div class="vs"><div><b>${E(who())}</b>${c.k==='court'?`<span>${sideOf(c,who())}</span>`:''}</div><i>vs</i><div><b>${E(c.foe)}</b>${c.k==='court'?`<span>${sideOf(c,c.foe)}</span>`:''}</div></div>`;
+const WHO2=(c,a='judge')=>`<div class="grid">${B(a+':'+who(),E(who()))}${B(a+':'+c.foe,E(c.foe))}</div>`;
 const VIEW={
+ court:c=>`<h2>${CASES[c.i][0]}</h2>${VS(c)}${!c.step?`<p>You get 20 seconds each. Argue your side like you mean it, even if you don’t. ${E(who())} goes first.</p>${B('argue','Court is in session','go')}`:c.step<3?`${timer(c)}<p class="big word">${E(c.step===1?who():c.foe)}, go!</p><p>No interrupting. Okay, a little interrupting.</p>`:`<p><b>Room, who won?</b> Point on three.</p>${WHO2(c)}<p style="margin:12px 0 0">${B('judge:tie','Dead even','quiet')}</p>`}`,
+ face:c=>`<h2>${FACES[c.i]}</h2>${VS(c)}<p>Up out of your seats. The room is the referee. Who won?</p>${WHO2(c)}<p style="margin:12px 0 0">${B('judge:tie','Call it a draw','quiet')}</p>`,
+ steal:c=>`<h2>6 points on the table</h2>${VS(c)}<p>Look each other in the eye and make your promises. On three, show an <b>open hand to share</b> or a <b>fist to steal</b>.</p><p>Both share: 3 each. One steals: they take 5. Both steal: nothing, and everyone else gets 1.</p><div class="grid">${B('split:0','Both shared')}${B('split:3','Both stole')}${B('split:1',E(who())+' stole')}${B('split:2',E(c.foe)+' stole')}</div>`,
+ bid:c=>`<h2>${BOMBS[c.i]}</h2>${c.step?`${timer(c)}<p class="big">${c.got} / ${c.bid}</p><p><b>${E(c.cur)}, start naming!</b> Someone else counts. No repeats.</p>${B('one','That counts','go')}`:`<p>How many can you name in 30 seconds? Outbid each other until everyone backs down. Make your number for 4 points. Miss it and everyone else gets 1.</p>${c.cur==null?'':`<p class="big word">${E(c.cur)} says ${c.bid}</p>`}<p><b>Who says ${c.bid+1}?</b></p>${people('raise',c.cur??-1)}${c.cur==null?'':`<p style="margin:18px 0 0">${B('sold','Prove it!','go')}</p>`}`}`,
+ draw:c=>!c.step?`<h2>Everyone sit down</h2><p>When the screen turns green, jump up. First one on their feet gets 3 points. Move early and you’re out.</p>${B('arm','Ready','go')}`:c.step===1?'<div class="lamp"><b>Wait…</b></div>':`<div class="lamp on"><b>Go!</b></div><p style="margin-top:14px"><b>Who was up first?</b></p>${people('judge')}`,
+ close:c=>`<h2 style="font-size:clamp(26px,3.8vw,46px);line-height:1.15">${NUMS[c.i][0]}</h2>${c.step?`<p class="big">${NUMS[c.i][1]}</p><p><b>Who was closest?</b></p>${people('near')}`:`<p>Everyone says a number out loud, and no two can be the same. Closest gets 3 points.</p>${B('ready','Show the answer','go')}`}`,
  rush:c=>c.step?`${timer(c)}<p class="big ${c.bad?'nope':''}">${c.q.q}</p><div class="trio">${c.q.o.map(o=>B('ans:'+o,o)).join('')}</div><p style="margin:16px 0 0"><b>${c.got}</b> points so far</p>`:
   `<h2>45 seconds of mental math</h2><p>Tap the right answer as fast as you can. Each one scores 1 point, and a miss costs 1. It gets harder as you go.</p>${B('run','Start the clock','go')}`,
  make:c=>`<h2>Everyone: make 24</h2><p>Use all four numbers once each with +, −, × or ÷. First to shout a working answer gets 3 points.</p><div class="nums">${c.n.map(n=>`<span>${n}</span>`).join('')}</div><p><b>Who got it?</b></p>${people('solved')}<p style="margin:12px 0 0">${B('show','Nobody, show the answer','quiet')}</p>`,
@@ -491,8 +590,13 @@ const VIEW={
   `<h2>${E(who())}, face away from the screen</h2><p>Everyone else acts out each word together, with no talking. You have 60 seconds to guess as many as you can, for 1 point each. Someone else taps the buttons.</p>${B('run','Ready, go','go')}`,
  take:c=>`<h2>“${TAKES[c.i]}”</h2>${c.step?`<p>${E(who())} says most of the room will <b>${c.g}</b>. On three, everyone else votes thumbs up or down. What did most of them do?</p><div class="grid">${B('vote:agree','Agreed')}${B('vote:disagree','Disagreed')}${B('vote:tie','Even split')}</div>`:`<p>${E(who())}, predict the room. Guess right for 3 points.</p><div class="grid">${B('guess:agree','Most will agree')}${B('guess:disagree','Most will disagree')}</div>`}`,
  dare:c=>`<h2 style="font-size:clamp(28px,4.4vw,52px);line-height:1.12">${DARES[c.i]}</h2><p>The group decides if it counts. Worth 3 points.</p><div class="row">${B('did:1','Nailed it','go')}${B('did:0','Chickened out')}</div>`};
-const IN=c=>`<div class="in-row">${S.scores.map((_,i)=>`<span class="${i in c.v?'yes':''}">${E(i)}${i in c.v?' is in':''}</span>`).join('')}</div>`;
+const IN=c=>`<div class="in-row">${voters(c).map(i=>`<span class="${i in c.v?'yes':''}">${E(i)}${i in c.v?' is in':''}</span>`).join('')}</div>`;
 const TVP={
+ court:c=>c.step===3?`<h2>${CASES[c.i][0]}</h2>${VS(c)}<p><b>Jury, vote on your phone</b></p>${IN(c)}${B('tally','Count the votes now','quiet')}`:VIEW.court(c),
+ steal:c=>`<h2>6 points on the table</h2>${VS(c)}<p>Look each other in the eye and make your promises. Then choose on your phone, in secret.</p><p>Both share: 3 each. One steals: they take 5. Both steal: nothing, and everyone else gets 1.</p>${IN(c)}`,
+ bid:c=>c.step?VIEW.bid(c):`<h2>${BOMBS[c.i]}</h2><p>How many can you name in 30 seconds? Outbid each other on your phones. Make your number for 4 points. Miss it and everyone else gets 1.</p><p class="big word">${c.cur==null?'Who opens with 3?':E(c.cur)+' says '+c.bid}</p>${c.cur==null?'':B('sold','Prove it!','go')}`,
+ draw:c=>!c.step?`<h2>Thumbs ready</h2><p>When the screen turns green, hit the button on your phone. Fastest gets 3 points. Tap early and you’re out.</p>${B('arm','Ready','go')}`:`<div class="lamp ${c.step===2?'on':''}"><b>${c.step===2?'Go!':'Wait…'}</b></div>`,
+ close:c=>`<h2 style="font-size:clamp(26px,3.8vw,46px);line-height:1.15">${NUMS[c.i][0]}</h2><p><b>Type your guess on your phone.</b> Closest gets 3 points.</p>${IN(c)}${B('tally','Reveal now','quiet')}`,
  trivia:c=>`<h2 style="font-size:clamp(26px,3.8vw,46px);line-height:1.15">${TRIVIA[c.i][0]}</h2><div class="ans">${c.o.map((o,j)=>`<div><b>${j+1}</b>${TRIVIA[c.i][o]}</div>`).join('')}</div><p><b>Answer on your phone</b></p>${IN(c)}${B('tally','Reveal now','quiet')}`,
  likely:c=>`<p><b>Who is most likely to…</b></p><h2>${LIKELY[c.i]}?</h2><p><b>Vote on your phone. It’s secret.</b></p>${IN(c)}${B('tally','Count the votes now','quiet')}`,
  take:c=>`<h2>“${TAKES[c.i]}”</h2><p>Vote on your phone. ${E(who())} is predicting what most of you will say, for 3 points.</p>${IN(c)}${B('tally','Count the votes now','quiet')}`,
@@ -505,13 +609,20 @@ const SCREEN={
  ${net.ok?`<fieldset><legend>Play from your phones</legend>${net.on?qrBox():`<p class="note" style="margin:0 0 10px">Show the game on the TV and use your phones as controllers. No app needed.</p>${B('connect','Connect phones')}`}</fieldset>`:''}<fieldset><legend>Who’s playing?</legend>${S.names.map((n,i)=>`<div class="name"><input id="n${i}" maxlength="16" autocomplete="off" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" value="${esc(n)}">${S.seat[i]?'<span class="seat">On phone</span>':''}${S.names.length>3?`<button data-a="del:${i}" aria-label="Remove player ${i+1}">Remove</button>`:''}</div>`).join('')}${S.names.length<8?B('add','Add a player'):''}</fieldset>
  <fieldset><legend>Game length</legend><div class="opts">${['0','3','6'].map(k=>`<button data-a="len:${k}" aria-pressed="${S.len==k}">${LEN[k]}</button>`).join('')}</div></fieldset>
  <fieldset><legend>Surprise drink cards</legend><div class="opts">${Object.keys(POUR).map(k=>`<button data-a="pour:${k}" aria-pressed="${S.pour===k}">${POUR[k]}</button>`).join('')}</div><p class="note">The first one comes after 2 turns, then every 3 or 4. About 1 in 3 challenges also has a sip rule. Sips only, and anyone can pass.</p></fieldset>
- <fieldset><legend>Challenges in the mix</legend><div class="opts">${Object.keys(CATS).map(k=>`<button data-a="cat:${k}" aria-pressed="${S.on.includes(k)}">${CATS[k].n}</button>`).join('')}</div></fieldset>
+ <fieldset><legend>Games in the mix: ${S.on.length} of ${Object.keys(CATS).length}</legend><p class="note" style="margin:0 0 10px">Tap a game to see how it plays and turn it on or off.</p><div class="opts" style="margin-bottom:12px">${B('preset:all','All games')}${B('preset:loud','Most competitive')}${B('preset:nomath','No math')}</div><div class="games">${Object.keys(CATS).map(k=>`<button data-a="cat:${k}" class="${S.on.includes(k)?'':'out'}" style="--c:${CATS[k].c}"><b>${CATS[k].n}</b><span>${S.on.includes(k)?'On':'Off'}</span></button>`).join('')}</div></fieldset>
  <div class="row" style="justify-content:start">${B('start','Start the game','go')}${B('test','Preview the countdown','quiet')}</div><details><summary>Photo credits</summary>Photos, cropped and darkened, used under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>: Times Square on New Year’s Eve and from above by <a href="https://www.flickr.com/photos/quintanomedia/11464548323">Anthony</a> <a href="https://www.flickr.com/photos/quintanomedia/15968397210">Quintano</a>, confetti at midnight by <a href="https://www.flickr.com/photos/paulmannix/303549766">Paul Mannix</a>, Times Square at night by <a href="https://www.flickr.com/photos/tyreseus/498932881">Jere Keys</a>, crystal ball by <a href="https://www.flickr.com/photos/44743850@N00/2083757979">Clare Wilkinson</a>, New York fireworks by <a href="https://www.flickr.com/photos/jqpubliq/14599743163">jqpubliq</a>.</details></div></div>`,
  spin:()=>`${BALL('up')}<h2 tabindex="-1">${E(who())}, you’re up</h2><p>${S.len?`Round ${Math.floor(S.turn/S.scores.length)+1} of ${S.len}`:`Round ${Math.floor(S.turn/S.scores.length)+1}`}${S.mult>1?'. This turn is worth double points':''}</p><div class="row">${B('drop','Drop the ball','go')}${S.hist.length?B('undo','Undo last turn','quiet'):''}</div>`,
- card:()=>{const c=S.card,k=CATS[c.k];return`<div class="card" style="--c:${k.c}"><div class="top"><span>${k.n}</span><span>${GROUP.includes(c.k)?'Everyone':E(who())}${S.mult>1?', double points':''}</span></div>${c.sip&&S.pour!=='off'?sipBar(c.k):''}<div class="in">${(c.ph&&TVP[c.k]||VIEW[c.k])(c)}</div></div>${c.step||c.at||playing||c.k==='beat'&&c.seq.length>3?'':`<p style="margin:16px 0 0">${B('again','Swap this card','quiet')}</p>`}`},
+ card:()=>{const c=S.card,k=CATS[c.k];return`<div class="card" style="--c:${k.c}"><div class="top"><span>${k.n}</span><span>${c.foe!=null?E(who())+' vs '+E(c.foe):GROUP.includes(c.k)?'Everyone':E(who())}${S.mult>1?', double points':''}</span></div>${c.sip&&S.pour!=='off'?sipBar(c.k):''}<div class="in">${(c.ph&&TVP[c.k]||VIEW[c.k])(c)}</div></div>${c.step||c.at||playing||c.k==='beat'&&c.seq.length>3?'':`<p style="margin:16px 0 0">${B('again','Swap this card','quiet')}</p>`}`},
  result:()=>{const r=S.card.res;return`<div class="card" style="--c:${CATS[S.card.k].c}"><div class="top"><span>${CATS[S.card.k].n}</span></div>${S.card.sip&&S.pour!=='off'?sipBar(S.card.k):''}<div class="in"><h2>${esc(r.msg)}</h2>${S.card.k==='rank'?`<div class="slots">${S.card.a.map((x,i)=>`<div class="${S.card.g[i]===x?'yes':''}"><b>${i+1}</b><span>${THINGS[S.card.t[x]]}</span><span>${S.card.g[i]===x?'Matched':'Guessed: '+THINGS[S.card.t[S.card.g[i]]]}</span></div>`).join('')}</div>`:''}${r.sub?`<p>${esc(r.sub)}</p>`:''}${r.pts.split(',').length>2?`<p style="font-size:1.35em"><b>${esc(r.pts)}</b></p>`:`<p class="big word">${r.pts?esc(r.pts):'No points'}</p>`}<div class="row">${B('advance','Next','go')}${B('undo','Undo','quiet')}</div></div></div>`},
- surprise:()=>{const s=S.sur;return`<div class="card" style="--c:#ff6a4d"><div class="top"><span>Surprise!</span></div><div class="in">${s.pour?`<svg viewBox="0 0 120 120" width="130" aria-hidden="true"><g id="g"><path d="M34 14h26l-4 46a9 9 0 0 1-18 0z" fill="#ffc8bb"/><path d="M36 30h22l-2.500 30a9 9 0 0 1-17 0z" fill="#ffb52e"/><path d="M47 68v34M33 104h28" stroke="#33061a" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="46" r="2.500" fill="#fff"/><circle cx="51" cy="38" r="2" fill="#fff"/></g><use href="#g" transform="translate(122 4) scale(-1 1) rotate(-8 47 60)"/></svg>`:''}<h2>${s.t}</h2><p style="font-size:1.25em">${s.x}</p>${s.a==='gift'?people('sur'):B('sur',s.pour?'Cheers, carry on':'Let’s go','go')}${s.pour?'<p class="note">Not feeling it? Pass, no penalty.</p>':''}</div></div>`},
+ surprise:()=>{const s=S.sur;return`<div class="card" style="--c:#ff6a4d"><div class="top"><span>Surprise!</span></div><div class="in">${s.pour?`<svg viewBox="0 0 120 120" width="130" aria-hidden="true"><g id="g"><path d="M34 14h26l-4 46a9 9 0 0 1-18 0z" fill="#ffc8bb"/><path d="M36 30h22l-2.500 30a9 9 0 0 1-17 0z" fill="#ffb52e"/><path d="M47 68v34M33 104h28" stroke="#33061a" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="46" r="2.500" fill="#fff"/><circle cx="51" cy="38" r="2" fill="#fff"/></g><use href="#g" transform="translate(122 4) scale(-1 1) rotate(-8 47 60)"/></svg>`:''}<h2>${esc(s.t)}</h2><p style="font-size:1.25em">${s.x}</p>${s.a==='gift'?people('sur'):s.a==='dosip'?`<div class="row">${B('sur:did','Did it, 1 point','go')}${B('sur:sip','Took the sip')}</div>`:B('sur',s.pour?'Cheers, carry on':'Let’s go','go')}${s.pour?'<p class="note">Not feeling it? Pass, no penalty.</p>':''}</div></div>`},
  end:()=>{const w=best(),o=S.scores.map((v,i)=>[i,v]).sort((a,b)=>b[1]-a[1]),m=Math.max(1,o[0][1]);return`<h1 tabindex="-1">${w.length>1?w.map(E).join(' and ')+' tie it':E(w[0])+' wins the night'}</h1><div class="podium">${o.map(([i,v])=>`<div class="${w.includes(i)?'w':''}"><span>${E(i)}</span><i style="height:${60+v/m*170}px">${v}</i></div>`).join('')}</div><div class="row">${B('start','Play again','go')}${B('setup','Change players')}</div>`}};
+let pv=null;
+// The preview is the real card, dealt from a throwaway game and made untappable.
+const sample=k=>{const keep=S;S={...fresh(),names:keep.names,seat:[],pour:'off',scores:keep.names.map(()=>0),used:{}};let h='';try{const c=make(k);if(k==='rush')Object.assign(c,{step:1,q:sum(1),got:3});if(k==='act')Object.assign(c,{step:1,i:R(ACTS.length),got:2});if(k==='dice')Object.assign(c,{step:1,sum:14,die:6});if(k==='bid')Object.assign(c,{bid:7,cur:1});S.card=c;h=VIEW[k](c)}finally{S=keep}return h.replace(/ (data-a|id)="[^"]*"/g,'')};
+const preview=()=>{let e=$('#pv');if(!pv){e?.remove();return}const isNew=!e;if(!e){e=document.createElement('div');e.id='pv';e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');document.body.append(e)}
+ const[w,how,pts]=INFO[pv],on=S.on.includes(pv),k=CATS[pv];e.setAttribute('aria-label',k.n);if(e.dataset.k!==pv){e.innerHTML=`<div class="panel"><h2>${k.n}</h2><p style="font-size:1.15em">${how}</p><p><b>Who plays:</b> ${w}<br><b>Worth:</b> ${pts}</p><div class="peek" inert aria-hidden="true"><div class="card" style="--c:${k.c}"><div class="top"><span>${k.n}</span><span>Example</span></div><div class="in">${sample(pv)}</div></div></div><div class="row" id="pvb"></div></div>`;e.dataset.k=pv;e.scrollTop=0}
+ $('#pvb').innerHTML=B('pvgo:-1','Previous')+B('toggle:'+pv,on?'Leave it out':'Add to the mix',on?'':'go')+B('pvgo:1','Next')+B('pvclose','Done',on?'go':'');if(isNew)$('[data-a=pvclose]').focus()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pv)go.pvclose()});
 let shown='',phase='';
 const render=()=>{if(remote)return remote.draw();save();net.push();const ae=document.activeElement,fid=ae&&/^n\d+$/.test(ae.id)?[ae.id,ae.selectionStart]:null;const p=S.phase,play=!['setup','end'].includes(p);$('#main').innerHTML=SCREEN[p]();
  $('#tools').innerHTML=B('mute',S.mute?'Sound off':'Sound on')+(document.fullscreenEnabled?B('full','Full screen'):'')+(net.on&&play?B('phones','Phones'):'')+(play?B('finish','End game'):'');
@@ -535,7 +646,7 @@ function tick(){if(remote)return remote.tick();const now=Date.now(),left=mid-now
  if(d)$('#clock').textContent=$('#clock').textContent.replace('midnight',new Date(mid).getFullYear());
  if(!party.at||party.fake){if(left<=0){if(left>-300000)party.begin(mid,false);else mid=newYear()}else if(left<=(party.muted?10000:60000))party.begin(mid,false)}
  party.tick();
- const c=S.card;if(S.phase==='card'&&c.end){const t=c.end-now,b=$('#left');if(c.k==='bomb'){const q=Math.floor(t/(t>9000?800:t>4000?400:200));if(q!==sec)beep(t>4000?700:950,.05);sec=q;if(t<=0){c.end=0;c.step=2;if(c.ph)setTimeout(()=>{if(S.card===c&&S.phase==='card')go.held(c.cur)},900);beep(70,.9,0,'sawtooth');beep(110,.6,.05,'square');navigator.vibrate?.(500);render()}return}if(b)b.style.width=Math.max(0,t/RUN[c.k]/10)+'%';const q=Math.ceil(t/1000);if(q!==sec&&q<=5&&q>0)beep(500,.06);sec=q;if(t<=0)finish({[who()]:c.got},'Time!',c.k==='act'?`${c.got} guessed`:'')}}
+ const c=S.card;if(S.phase==='card'&&c.end){const t=c.end-now,b=$('#left');if(c.k==='bomb'){const q=Math.floor(t/(t>9000?800:t>4000?400:200));if(q!==sec)beep(t>4000?700:950,.05);sec=q;if(t<=0){c.end=0;c.step=2;if(c.ph)setTimeout(()=>{if(S.card===c&&S.phase==='card')go.held(c.cur)},900);beep(70,.9,0,'sawtooth');beep(110,.6,.05,'square');navigator.vibrate?.(500);render()}return}if(b)b.style.width=Math.max(0,t/RUN[c.k]/10)+'%';const q=Math.ceil(t/1000);if(c.k!=='draw'&&q!==sec&&q<=5&&q>0)beep(500,.06);sec=q;if(t<=0)['court','bid','draw'].includes(c.k)?go.timeup():finish({[who()]:c.got},'Time!',c.k==='act'?`${c.got} guessed`:'')}}
 setInterval(tick,100);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase!=='setup')try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}});
 
@@ -553,8 +664,8 @@ const wire=async(url,room,key,hear,speak,on,state)=>{const k=await crypto.subtle
  c.on('message',(_,m)=>{q=q.then(async()=>{let d;try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},k,m.slice(12))))}catch{return}on(d)}).catch(e=>console.error(e))});
  return{end:()=>c.end(true),send:d=>{o=o.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(d)))),u=new Uint8Array(12+x.length);u.set(iv);u.set(x,12);if(c.connected)c.publish(`mmix/${room}/${speak}`,mqtt.Buffer?mqtt.Buffer.from(u):u)}).catch(()=>{})}}};
 // A tap only counts for the moment it was made in, so a late or double tap cannot hit the next card.
-const moment=()=>{const c=S.card||{};return[S.phase,S.turn,c.k,c.step,c.at,c.n,c.left,c.cur,c.sum,c.buzz??''].join('|')};
-const PHONE_OK='drop advance run ans word pickr unpick ready reveal clue tag buzz nobuzz put unput take roll bank light held pass did guess vote lock sel score majority show solved watch pad sur v order tally'.split(' ');
+const moment=()=>{const c=S.card||{};return[S.phase,S.turn,c.k,c.step,c.at,c.n,c.left,c.cur,c.sum,c.bid,c.buzz??''].join('|')};
+const PHONE_OK='argue judge raise sold one split arm near drop advance run ans word pickr unpick ready reveal clue tag buzz nobuzz put unput take roll bank light held pass did guess vote lock sel score majority show solved watch pad sur v order tally'.split(' ');
 const net={ok:/^https?:$/.test(location.protocol)&&!window.claude&&!!window.crypto?.subtle,on:false,up:false,open:false,seen:{},w:null,n:Date.now()*1000,t:0,
  async host(){if(this.on)return;this.on=true;let r;try{r=JSON.parse(localStorage.getItem('mm-room'))}catch{}r??={room:rnd(9),key:rnd(16)};try{localStorage.setItem('mm-room',JSON.stringify(r))}catch{}this.r=r;this.b=r.b||0;render();
   try{await Promise.all([lib('mqtt.min.js'),lib('qrcode.js')])}catch{this.on=false;this.err='Could not load the phone connection. Check the internet and try again.';return render()}
@@ -569,7 +680,7 @@ const net={ok:/^https?:$/.test(location.protocol)&&!window.claude&&!!window.cryp
    if(i>=0){S.seat[i]=m.d;beep(780,.12);beep(1040,.16,.1);render();panel()}else this.push();return}
   if(m.t==='act'&&me>=0&&PHONE_OK.includes(m.a)&&$('#over').hidden){if(m.k!==moment())return this.push();const c=S.card;if(m.a==='bank'&&+m.v!==me&&this.live(+m.v))return;try{go[m.a](m.v,me)}catch(e){console.error(e)}return}
   if(!was)panel();this.push()},
- push(){if(!this.w||!this.up)return;clearTimeout(this.t);this.t=setTimeout(()=>{const{hist,used,bag,seen,last,...s}=S;let c=s.card;if(c){c={...c,voted:Object.keys(c.v||{}).map(Number),sec:!!c.secret,ms:c.end&&c.k!=='bomb'?c.end-Date.now():0};delete c.secret;delete c.v;delete c.end}
+ push(){if(!this.w||!this.up)return;clearTimeout(this.t);this.t=setTimeout(()=>{const{hist,used,bag,seen,last,...s}=S;let c=s.card;if(c){c={...c,voted:Object.keys(c.v||{}).map(Number),sec:!!c.secret,ms:c.end&&c.k!=='bomb'&&c.k!=='draw'?c.end-Date.now():0};delete c.secret;delete c.v;delete c.end}
   this.w.send({n:++this.n,s:{...s,card:c},k:moment(),play:!!playing,over:!$('#over').hidden,live:S.scores.map((_,i)=>this.live(i))})},30)}};
 const allIn=()=>net.up&&S.scores.length>0&&S.scores.every((_,i)=>net.live(i));
 const qrBox=()=>{if(net.err)return`<p>${net.err}</p>`;if(!net.up||!window.qrcode)return'<p>Connecting…</p>';const q=qrcode(0,'M');q.addData(net.url());q.make();return`<div class="qr"><div>${q.createSvgTag({scalable:true,margin:2})}</div><p><b>Scan with your phone’s camera.</b> Pick your name and you’re in. Works on Android and iPhone, on Wi-Fi or data.</p></div>`};
@@ -577,13 +688,21 @@ const panel=()=>{let e=$('#ph');if(!net.open){e?.remove();return}if(!e){e=docume
  e.innerHTML=`<div class="panel"><h2>Phones</h2>${qrBox()}${S.seat.some(Boolean)?`<ul>${S.names.map((_,i)=>S.seat[i]?`<li><b>${E(i)}</b> ${net.live(i)?'Connected':'Asleep or offline'} <button data-a="kick:${i}">Disconnect</button></li>`:`<li><b>${E(i)}</b> No phone yet</li>`).join('')}</ul>`:''}<p class="note">When every player has a phone connected, voting goes private and the buzzers turn on.</p>${B('phones','Close','go')}</div>`};
 
 function startRemote(){document.body.classList.add('phone');const[b,room,key]=location.hash.slice(3).split('.');let id;try{id=localStorage.getItem('mm-id')}catch{}id||=rnd(9);try{localStorage.setItem('mm-id',id)}catch{}
- let w=null,up=false,last=0,heard=0,mine={},order=[],ok='',html='',info={live:[]},typed='',turn='',t0=Date.now();
+ let w=null,up=false,last=0,heard=0,mine={},order=[],ok='',html='',green=0,early=-1,info={live:[]},typed='',turn='',t0=Date.now();
  const me=()=>S.seat.indexOf(id),send=m=>w?.send({d:id,...m}),wait=(h,p='')=>`<h2>${h}</h2><p>${p||'Eyes on the TV.'}</p>`;
  const sheet=(t,x,c='#ffa3c4')=>`<div class="card" style="--c:${c}"><div class="top"><span>${t}</span></div><div class="in">${x}</div></div>`;
  const owner=c=>['beat','duel'].includes(c.k)?c.cur:['rush','order','act','dare'].includes(c.k)?who():-1;
  const big=(l,sel)=>`<div class="stack">${l.map(([a,t])=>`<button data-a="${a}" aria-pressed="${sel!=null&&a==='v:'+sel}">${t}</button>`).join('')}</div>`;
  const mineView=(c,m)=>{const n=CATS[c.k].n,col=CATS[c.k].c,S_=x=>sheet(n,x,col),my=mine[ok],inn=c.voted?.includes(m),done=inn?'<p><b>You’re in.</b> You can still change it.</p>':'';
+  const two=c.foe!=null&&(m===who()||m===c.foe);
+  if(c.k==='draw'&&c.step===2&&!green)green=performance.now();if(c.k!=='draw'||c.step!==2)green=0;
+  if(c.k==='face'&&two&&S.scores.some((_,i)=>i!==who()&&i!==c.foe&&info.live[i]))return S_(`<h2>${FACES[c.i]}</h2><p>Phone down. Go win this.</p>`);
   if(c.ph){
+   if(c.k==='court')return S_(c.step===3?(two?wait('The jury is out','Look innocent.'):`<h2>Who won?</h2>${big([who(),c.foe].map(i=>['v:'+i,E(i)+': '+sideOf(c,i)]),my)}${done}`):two?`<h2>Your side: ${sideOf(c,m)}</h2><p>${CASES[c.i][0]}</p>${c.step?`<p><b>${(c.step===1?who():c.foe)===m?'Your turn. Go!':'Listen, and get ready.'}</b></p>`:B('argue','Court is in session','go')}`:`<h2>You’re on the jury</h2><p>${c.step?'Listen to both sides, then vote.':'Get comfortable.'}</p>`);
+   if(c.k==='steal')return S_(two?`<h2>Share or steal?</h2><p>Only you can see this. ${E(m===who()?c.foe:who())} is choosing too.</p>${big([['v:share','Share'],['v:steal','Steal']],my)}${inn?'<p><b>Locked in.</b></p>':''}`:wait('Heckle them','Who do you trust?'));
+   if(c.k==='bid')return S_(c.step?(c.cur===m?`<h2>Name ${c.bid}!</h2><p>${BOMBS[c.i]}. ${c.got} so far.</p>`:VIEW.bid(c)):`<h2>${BOMBS[c.i]}</h2>${c.cur==null?'':`<p><b>${c.cur===m?'You have':E(c.cur)+' has'} the high bid: ${c.bid}</b></p>`}${c.cur===m?'<p>Hope they back down. Or don’t.</p>':`<button class="buzz" data-a="raise">I say ${c.bid+1}</button>`}${c.cur!=null&&c.cur!==m?B('sold','Prove it!'):''}`);
+   if(c.k==='draw')return S_(!c.step?TVP.draw(c):inn||early===S.turn?`<h2>${early===S.turn?'Too early!':'Got it'}</h2><p>Eyes on the TV.</p>`:`<button class="lamp ${c.step===2?'on':''}" data-a="v:draw"><b>${c.step===2?'Tap!':'Wait…'}</b></button>`);
+   if(c.k==='close')return S_(`<h2>${NUMS[c.i][0]}</h2><div class="name"><input id="num" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="Your guess" aria-label="Your guess">${B('v:num','Lock in','go')}</div>${my!=null?`<p><b>You said ${esc(my)}.</b> You can still change it.</p>`:''}`);
    if(c.k==='trivia')return S_(`<h2>${TRIVIA[c.i][0]}</h2>${big(c.o.map(o=>['v:'+o,TRIVIA[c.i][o]]),my)}${done}`);
    if(c.k==='likely')return S_(`<p>Who is most likely to…</p><h2>${LIKELY[c.i]}?</h2>${big(S.scores.map((_,i)=>['v:'+i,E(i)]),my)}${done}`);
    if(c.k==='take')return S_(`<h2>“${TAKES[c.i]}”</h2><p>${m===who()?'<b>Predict the room.</b> What will most of them say?':'What do you say?'}</p>${big(m===who()?[['v:agree','Most will agree'],['v:disagree','Most will disagree']]:[['v:agree','Agree'],['v:disagree','Disagree']],my)}${done}`);
@@ -605,22 +724,22 @@ function startRemote(){document.body.classList.add('phone');const[b,room,key]=lo
   if(S.phase==='surprise')return SCREEN.surprise();
   if(S.phase==='end'){const p=S.scores.filter(v=>v>S.scores[m]).length+1;return`<h1>${p===1?'You won!':'You finished '+(['','','2nd','3rd'][p]||p+'th')}</h1><p>${S.scores[m]} points. The laptop can start a rematch.</p>`}
   return S.card?mineView(S.card,m):wait('One sec')};
- remote={draw(){const m=me(),lost=heard&&Date.now()-heard>13000,h=page();typed=$('#me')?.value||'';const foc=document.activeElement?.id==='me';if(h!==html){html=h;$('#main').innerHTML=h;const e=$('#me');if(e){e.value=typed;if(foc)e.focus()}}
+ remote={draw(){const m=me(),lost=heard&&Date.now()-heard>13000,h=page();typed=$('#me,#num')?.value||'';const foc=/^(me|num)$/.test(document.activeElement?.id);if(h!==html){html=h;$('#main').innerHTML=h;const e=$('#me,#num');if(e){e.value=typed;if(foc)e.focus()}}
    $('#tools').innerHTML='';$('#clock').textContent=lost?'Reconnecting':m>=0&&S.scores.length?`${nm(m)}: ${S.scores[m]}`:'';
    document.querySelectorAll('#bg img').forEach((g,i)=>g.classList.toggle('on',i===0));$('#bg').className='dim';
    const yours=m>=0&&!info.over&&((S.phase==='spin'&&who()===m)||(S.phase==='card'&&(owner(S.card)===m||(S.card.k==='bomb'&&S.card.step===1&&S.card.cur===m)))),k=yours?moment():'';if(yours&&!turn)try{navigator.vibrate?.(120)}catch{}turn=k},
   tap(a,v){if(a==='join'){const name=$('#me')?.value.trim();if(v==='new'){if(name)send({t:'join',name})}else send({t:'join',i:+v});return}
    if(a==='local'){if(v==='undo')order.pop();else{order.push(+v);if(order.length===4)order.push([0,1,2,3,4].find(i=>!order.includes(i)));if(order.length===5){send({t:'act',a:'order',v:order.join('.'),k:ok});order=[]}}return this.draw()}
-   if(a==='v'){mine={[ok]:v};this.draw()}if(a==='pad'){const e=$('#pad'+v);e?.classList.add('lit');beep(PAD[v],.2);setTimeout(()=>e?.classList.remove('lit'),160)}
+   if(a==='v'){if(v==='num'){v=($('#num')?.value||'').replace(/[^\d-]/g,'');if(!v)return}if(v==='draw'){v=green?performance.now()-green:0;if(!green)early=S.turn}mine={[ok]:v};send({t:'act',a,v,k:ok});return this.draw()}if(a==='pad'){const e=$('#pad'+v);e?.classList.add('lit');beep(PAD[v],.2);setTimeout(()=>e?.classList.remove('lit'),160)}
    try{navigator.vibrate?.(25)}catch{}send({t:'act',a,v,k:ok})},
   tick(){const c=S.card,e=$('#left');if(e&&c?.end)e.style.width=Math.max(0,(c.end-Date.now())/RUN[c.k]/10)+'%';if(!heard||Date.now()-heard>13000)this.draw()}};
- addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='me')remote.tap('join','new')});
+ addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='me')remote.tap('join','new');if(e.key==='Enter'&&e.target.id==='num')remote.tap('v','num')});
  const hi=()=>send({t:'hi'});document.addEventListener('visibilitychange',()=>{if(!document.hidden)hi()});setInterval(hi,8000);
  document.addEventListener('click',()=>{try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}},{once:true});
  render();lib('mqtt.min.js').then(()=>wire(RELAYS[+b]||RELAYS[0],room,key,'h','p',m=>{if(m.n<=last)return;last=m.n;heard=Date.now();if(m.k!==ok)order=[];ok=m.k;info=m;playing=m.play;S={...fresh(),...m.s,mute:false};if(S.card?.ms>0)S.card.end=Date.now()+S.card.ms;render()},u=>{up=u;if(u)hi()})).then(x=>{w=x;if(up)hi()}).catch(()=>{});
 }
 
-const boot=d=>{let o=d&&d.names?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&Array.isArray(o.names)&&SCREEN[o.phase]){S={...fresh(),...o};if(o.v!==3){S.on=[...new Set([...S.on.filter(k=>CATS[k]),'tags','order','beat','rank','likely','bomb'])];S.bag=[];S.used.tags=[];S.v=3;S.next=S.turn+1;S.hist=[];if(['card','result'].includes(S.phase)){S.phase='spin';S.card=null}}}render();rain($('#snow'),innerWidth<700?26:60,()=>$('#over').hidden)};
+const boot=d=>{let o=d&&d.names?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&Array.isArray(o.names)&&SCREEN[o.phase]){S={...fresh(),...o,v:4};if(o.v<4||!o.v)S.on=[...new Set([...S.on.filter(k=>CATS[k]),'court','bid','steal','face','draw','close'])];if(!(o.v>=3)){S.on=[...new Set([...S.on.filter(k=>CATS[k]),'tags','order','beat','rank','likely','bomb'])];S.bag=[];S.used.tags=[];S.next=S.turn+1;S.hist=[];if(['card','result'].includes(S.phase)){S.phase='spin';S.card=null}}}render();rain($('#snow'),innerWidth<700?26:60,()=>$('#over').hidden)};
 const hot=window.claude?.hot;hot?.snapshot(()=>S);if(/^#j=/.test(location.hash))startRemote();else{hot?.ready?hot.ready(boot):boot(hot?.data);if(net.ok&&localStorage.getItem('mm-room'))net.host()}
 }
 </script>
