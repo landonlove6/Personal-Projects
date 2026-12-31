@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Midnight mix party game</title>
+<meta name="claude:search" content="A New Year's Eve party game for 3 to 8 players sharing one phone, laptop or TV. Players enter names, drop a mirror ball and get a random challenge: mental math races, make 24, sparkler strategy duels, push-your-luck dice, trivia, charades, dares and hot takes. It keeps score, throws in occasional surprise cards and runs a live countdown to midnight. Burgundy night skyline with a silver disco ball.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#4b0c26;--deep:#33061a;--mid:#84284a;--ink:#ffe9dc;--paper:#fff3ea;--dark:#33061a;--hot:#ff6a4d;--c:#ff6a4d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{background:#4b0c26}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(#33061a,#6b1737 75%,#a33a48)}
+body{margin:0;color-scheme:dark;color:var(--ink);font:clamp(16px,1.25vw,24px)/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+#app{min-height:100%;display:flex;flex-direction:column;position:relative}
+#sky{position:fixed;inset:auto 0 0;width:100%;height:34%;z-index:-1}
+header{position:relative;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:10px max(16px,3vw)}
+header b{font:400 1.25em Limelight,serif}
+#clock{margin-inline:auto 0;font-weight:800;font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:1240px;margin:auto;padding:8px 16px 20px;text-align:center}
+h1,h2{font:400 clamp(32px,5vw,60px)/1.05 Limelight,serif;margin:0 0 .3em;text-wrap:balance;overflow-wrap:anywhere}
+h1:focus,h2:focus{outline:0}
+p{margin:0 0 .8em;text-wrap:pretty}
+button{font:inherit;font-weight:800;color:var(--ink);background:var(--mid);border:0;border-radius:99px;min-height:46px;padding:.5em 1.2em;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.go{background:var(--hot);color:var(--dark);font-size:1.2em;min-height:58px;padding-inline:1.7em;box-shadow:0 5px 0 #a8321d}
+.quiet{background:transparent;text-decoration:underline;text-underline-offset:4px}
+header button{padding:.3em .9em;min-height:44px;font-size:.9em}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+/* setup */
+.setup{display:grid;gap:28px;width:100%;text-align:start}
+.setup fieldset{border:0;margin:0 0 18px;padding:0}
+legend{font-weight:800;margin-bottom:8px;padding:0}
+.name{display:flex;gap:8px;margin-bottom:8px}
+.name input{flex:1;font:inherit;font-size:max(16px,1em);font-weight:600;min-height:48px;border:0;border-radius:12px;padding:0 14px;background:var(--paper);color:var(--dark)}
+.name input::placeholder{color:#8a5468}
+.name button{border-radius:12px;padding:0 14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{font-weight:600;font-size:.95em;padding:.4em 1em}
+.opts button[aria-pressed=true]{background:var(--paper);color:var(--dark);font-weight:800}
+.note{font-size:.9em;margin:8px 0 0}
+.poster{text-align:center;display:flex;flex-direction:column;align-items:center}
+@media(min-width:820px){.setup{grid-template-columns:1fr 1fr;align-items:center;gap:5vw}}
+/* ball */
+.pole{position:relative;display:flex;flex-direction:column;align-items:center}
+.pole::before{content:"";position:absolute;top:-50vh;bottom:50%;width:6px;background:linear-gradient(90deg,#fff,#c79aa8)}
+canvas.ball{position:relative;width:min(38vh,62vw,440px);aspect-ratio:1;display:block;transition:transform 1.1s cubic-bezier(.5,0,.6,1.25)}
+.poster canvas.ball{width:min(32vh,56vw,400px)}
+.up{transform:translateY(-14vh)}
+/* card */
+.card{width:min(100%,820px);background:var(--paper);color:var(--dark);border-radius:26px;overflow:hidden;box-shadow:0 14px 0 rgba(20,0,10,.35)}
+.top{background:var(--c);padding:12px 20px;display:flex;justify-content:space-between;gap:12px;font-weight:800}
+.in{padding:clamp(20px,3.4vw,44px) clamp(16px,3vw,40px)}
+.card button{background:#f3d3cb;color:var(--dark)}
+.card .go{background:var(--hot)}
+.card .quiet{background:transparent}
+.big{font:400 clamp(44px,9vw,104px)/1.05 Limelight,serif;margin:.1em 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.word{font-size:clamp(34px,6.5vw,76px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:18px}
+.grid button,.trio button{border-radius:16px;min-height:62px;font-size:1.1em}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.trio button{min-height:80px;font-size:1.6em;padding:0}
+.bar{height:12px;border-radius:9px;background:#f3d3cb;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot)}
+.sparks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin:12px 0 18px}
+.sparks svg{width:clamp(24px,3.4vw,38px);height:auto}
+.gone{opacity:.13}
+.nums{display:flex;justify-content:center;gap:clamp(8px,2vw,18px);margin:14px 0 20px}
+.nums span{flex:0 1 110px;aspect-ratio:4/5;display:grid;place-items:center;border-radius:16px;background:var(--c);font:400 clamp(40px,8vw,76px)/1 Limelight,serif}
+.die{width:clamp(90px,15vw,150px);margin:6px auto 12px;display:block}
+.nope{animation:shake .25s}
+@keyframes shake{30%{transform:translateX(-8px)}70%{transform:translateX(8px)}}
+/* scores */
+#scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px;padding:10px max(16px,3vw) max(14px,env(safe-area-inset-bottom));width:100%;max-width:1240px;margin:0 auto}
+#scores div{background:var(--mid);border-radius:14px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#scores span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#scores strong{font-size:1.4em;font-variant-numeric:tabular-nums}
+#scores .on{background:var(--paper);color:var(--dark)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;width:min(100%,760px);margin:12px 0 26px}
+.podium div{flex:1;display:flex;flex-direction:column;justify-content:flex-end}
+.podium span{font-size:clamp(13px,1.6vw,22px);overflow-wrap:anywhere;font-weight:800;line-height:1.15;padding-bottom:6px}
+.podium i{font:400 clamp(24px,5vw,48px)/1 Limelight,serif;background:var(--paper);color:var(--dark);border-radius:14px 14px 0 0;padding-top:12px}
+.podium .w i{background:var(--hot)}
+#over{position:fixed;inset:0;z-index:5;background:linear-gradient(#33061a,#a33a48);display:grid;place-content:center;justify-items:center;text-align:center;padding:20px}
+#over[hidden]{display:none}
+#over .big{font-size:min(46vh,42vw)}
+#over .hny{font-size:clamp(52px,13vw,190px)}
+#over canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#over>*{position:relative}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg id="sky" preserveAspectRatio="none" viewBox="0 0 1200 300" aria-hidden="true"></svg>
+<div id="app">
+<header><b>Midnight mix</b><span id="clock"></span><span class="row" id="tools"></span></header>
+<main id="main"></main>
+<section id="scores" aria-label="Scores"></section>
+</div>
+<div id="over" hidden></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=R(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- content ---------- */
+// w = how often a category turns up. Math and strategy carry the most weight.
+const CATS={
+ rush:{n:'Number rush',c:'#8fd6f2',w:2},
+ make:{n:'Make 24',c:'#ffd166',w:2},
+ duel:{n:'Last sparkler',c:'#ffa3c4',w:2},
+ dice:{n:'Bank or bust',c:'#ff9a76',w:2},
+ low:{n:'Low and lonely',c:'#c5b3f5',w:1},
+ trivia:{n:'Trivia',c:'#8fd6f2',w:1},
+ act:{n:'Backwards charades',c:'#ffa3c4',w:1},
+ take:{n:'Hot take',c:'#ffd166',w:1},
+ dare:{n:'Dare',c:'#ff9a76',w:1}};
+// Trivia: the first answer is the correct one; the game shuffles them.
+const TRIVIA=[
+["What day of the week is January 1, 2027?","Friday","Thursday","Saturday","Sunday"],
+["In what year was the first New Year's Eve ball drop in Times Square?","1907","1929","1945","1888"],
+["Which poet is credited with writing down “Auld Lang Syne”?","Robert Burns","William Blake","Lord Byron","Oscar Wilde"],
+["In Spain, how many grapes do you eat at midnight for luck?","12","7","10","24"],
+["In which country do temples ring their bells 108 times for the new year?","Japan","Peru","Greece","Norway"],
+["Where do people traditionally smash plates on friends' doorsteps at New Year?","Denmark","Mexico","Kenya","Portugal"],
+["Which country is among the very first to reach midnight each New Year?","Kiribati","Iceland","Chile","India"],
+["What is New Year's Eve called in Scotland?","Hogmanay","Burns Night","Beltane","Samhain"],
+["Which “lucky” food is a New Year's Day tradition in the American South?","Black-eyed peas","Pumpkin pie","Oysters","Cornflakes"],
+["Which city hosts the Rose Parade?","Pasadena","San Diego","Phoenix","Portland"],
+["January is named after Janus, the Roman god of what?","Beginnings and doorways","War","Wine","The sea"],
+["How many teams played in the 2026 men's World Cup?","48","32","40","64"],
+["Which country hosted the 2026 Winter Olympics?","Italy","France","Canada","South Korea"],
+["What birthday did the United States celebrate on July 4, 2026?","250th","200th","225th","300th"],
+["2026 was the Year of the Horse. Which animal comes next, in 2027?","Goat","Monkey","Tiger","Rabbit"],
+["Who headlined the February 2026 Super Bowl halftime show?","Bad Bunny","Drake","Taylor Swift","Bruno Mars"],
+["Which stadium was picked to host the February 2027 Super Bowl?","SoFi Stadium","Lambeau Field","AT&T Stadium","Arrowhead Stadium"],
+["Which city hosts the 2028 Summer Olympics?","Los Angeles","Paris","Brisbane","Tokyo"],
+["Whose NBA career scoring record did LeBron James break in 2023?","Kareem Abdul-Jabbar","Michael Jordan","Karl Malone","Kobe Bryant"],
+["LeBron James won titles with how many different teams through 2025?","3","2","4","1"],
+["Which city did the Lakers call home before Los Angeles?","Minneapolis","Milwaukee","Memphis","St. Louis"],
+["Which city did the Chargers leave when they moved to LA in 2017?","San Diego","Oakland","St. Louis","Sacramento"],
+["Kobe Bryant scored 81 points in 2006 against which team?","Toronto Raptors","Boston Celtics","Utah Jazz","Denver Nuggets"],
+["Which Chargers back scored a record 31 touchdowns in 2006?","LaDainian Tomlinson","Melvin Gordon","Austin Ekeler","Natrone Means"],
+["How long is the NBA shot clock?","24 seconds","30 seconds","20 seconds","35 seconds"],
+["Who released the party anthem “1999”?","Prince","Michael Jackson","Madonna","David Bowie"],
+["Which band sang “The Final Countdown”?","Europe","Asia","Journey","Kansas"],
+["Which group recorded the 1980 song “Happy New Year”?","ABBA","The Bee Gees","Queen","Fleetwood Mac"],
+["Which rom-com builds to a big speech at a New Year's Eve party?","When Harry Met Sally","Notting Hill","The Notebook","50 First Dates"],
+["Who sang “Firework”?","Katy Perry","Kesha","Rihanna","Lady Gaga"],
+["Which country invented fireworks?","China","Italy","Egypt","England"],
+["Which element makes fireworks burn red?","Strontium","Copper","Sodium","Helium"],
+["Champagne must come from a region in which country?","France","Spain","Italy","Germany"],
+["How many seconds are in one full day?","86,400","24,000","64,800","100,000"],
+["Which planet has the shortest year?","Mercury","Venus","Mars","Jupiter"],
+["When is the next leap year after 2024?","2028","2026","2027","2030"]];
+const ACTS="Popping a champagne cork|The Times Square ball|Free throw|Proposing a toast|Walking a dog|Robot|Karaoke|Touchdown dance|Losing your phone|Fireworks|Slam dunk|Gym on January 1|Parallel parking|Taking a selfie|Penguin|Hot coffee|Snowball fight|Zombie|Bowling|Airport security|Sneezing|Superman|Putting up a tent|Mosquito|DJ|Roller coaster|Building furniture|Elevator|Haircut|Fishing|Wrapping a gift|Tightrope|Referee|Spicy food|Alarm clock|Yoga|Vending machine|Tug of war|Ice skating|Surfing|Movie theater|Baby shower|Stuck in traffic|Juggling|Statue of Liberty|Pizza chef|Jump rope|Sunburn|Video call|Dentist|Gorilla|Magic trick|First date|Waking up late|Limbo|Golf swing|Haunted house|Pancake flip|Marching band|Seagull stealing fries".split('|');
+const DARES=["Give a 20-second sports commentary on what everyone is doing right now.","Do your best end-zone celebration. Full commitment.","Talk like a movie-trailer narrator until your next turn.","Say the alphabet backwards. You get three mistakes.","Let the group pick a pose. Hold it for 30 seconds without laughing.","Give a heartfelt acceptance speech for “Snack of the Year”.","Freestyle four lines that rhyme with “cheers”.","Balance on one foot while the group counts to 27.","Do an impression of someone in the room until somebody guesses who.","Sing the chorus of the last song you played.","Count down from 20 in a different voice every five numbers.","Moonwalk across the room.","Give everyone in the room a real compliment in under 30 seconds.","Sell the nearest object like it costs a million dollars.","Get through 15 seconds of eye contact with the player on your left. No smiling.","Invent a handshake with the player on your right and show it off.","Name 10 things you did in 2026 in 20 seconds.","Do your best slow-motion replay of a game-winning shot.","Let the group choose a song. Dance to it for 20 seconds.","Recite the 7 times table up to 84 with no mistakes."];
+const TAKES=["Pineapple belongs on pizza.","New Year's resolutions are a waste of time.","A hot dog is a sandwich.","LeBron is the greatest of all time.","Staying in beats going out on New Year's Eve.","The movie is never better than the book.","Morning people are happier.","Cereal is a perfectly good dinner.","Texting “k” is rude.","It is fine to recline your seat on a plane.","Breakfast is the best meal of the day.","You should always split the bill evenly.","Cold pizza is better than hot pizza.","Arriving 20 minutes late to a party is on time.","Dogs are better than cats.","Die Hard is a Christmas movie.","Money can buy happiness.","2027 will be better than 2026.","Everyone should be able to cook five dishes.","Halftime shows are better than the game.","Socks with sandals can look good.","You could survive a week without your phone."];
+// Surprise cards. {d} becomes the chosen kind of drink.
+const DRINKS=["Whoever is in the lead raises a glass and takes a sip of {d}.","Everyone wearing black takes a sip of {d}.","Rock, paper, scissors with the player on your left. Loser takes a sip of {d}.","Everybody clinks glasses. Last one to clink takes a sip of {d}.","Pick a drinking buddy. You both take a sip of {d}.","Water round! Everyone gets a glass of water. Yes, the leader too.","Make a toast to something great from 2026. Everyone takes a sip of {d}.","Whoever checked their phone last takes a sip of {d}."];
+const TWISTS=[["Double up","The next turn is worth double points.","double"],["Comeback kid","Last place gets 2 free points.","last"],["Tip jar","Hand 1 free point to any player you like.","gift"],["Seat swap","Everyone stands up and finds a new seat. The turn order stays the same.",""],["Group photo","Squeeze in and take a picture. Everyone gets 1 point.","all"]];
+const LEN={3:'Quick, 3 rounds',6:'Full, 6 rounds',0:'Play until midnight'},POUR={any:'On, any drink',soft:'On, alcohol-free',off:'Off'};
+
+/* ---------- state ---------- */
+const KEY='midnight-mix-1';
+const fresh=()=>({phase:'setup',names:['','','','',''],len:0,pour:'any',on:Object.keys(CATS),scores:[],turn:0,used:{},bag:[],card:null,next:4,hist:[],mute:false,mult:1});
+let S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const nm=i=>S.names[i].trim()||'Player '+(i+1),who=()=>S.turn%S.scores.length,E=i=>esc(nm(i));
+const deal=(k,n)=>{let u=S.used[k]||[];if(u.length>=n)u=[];let i;do i=R(n);while(u.includes(i));S.used[k]=[...u,i];return i};
+
+/* ---------- sound ---------- */
+let ac;
+const beep=(f,d=.12,t=0,type='triangle')=>{if(S.mute)return;try{ac??=new AudioContext;if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,a);g.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+d)}catch{}};
+const win=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.2,i*.09)),lose=()=>[300,220].forEach((f,i)=>beep(f,.25,i*.16,'sawtooth'));
+
+/* ---------- drawing ---------- */
+const drawBall=(c,rot,tint)=>{const w=c.clientWidth*Math.min(2,devicePixelRatio||1);if(!w)return;if(c.width!==Math.round(w))c.width=c.height=Math.round(w);
+ const x=c.getContext('2d'),r=c.width*.47,m=c.width/2,N=12,M=26;x.clearRect(0,0,c.width,c.width);
+ x.fillStyle='#5d2f44';x.beginPath();x.arc(m,m,r,0,7);x.fill();
+ const P=(a,b)=>[Math.cos(a)*Math.sin(b),-Math.sin(a),Math.cos(a)*Math.cos(b)],t=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16));
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=(i/N-.5)*Math.PI,a2=((i+.9)/N-.5)*Math.PI,b=j/M*2*Math.PI+rot,b2=b+.9/M*2*Math.PI,n=P((a+a2)/2,(b+b2)/2);if(n[2]<.03)continue;
+  const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758)%1,tw=Math.abs(Math.sin(h*40+rot*2.5));let l=Math.max(0,-.5*n[0]-.6*n[1]+.62*n[2])*.75+.12+h*.16+(tw>.93?.5:0);l=Math.min(1,l);
+  const k=h>.6?.75:.28,q=[255,240,236].map((v,z)=>Math.round((v*(1-k)+t[z]*k)*l+60*(1-l)*(z===1?.4:1)));
+  x.fillStyle=`rgb(${q})`;x.beginPath();[P(a,b),P(a,b2),P(a2,b2),P(a2,b)].forEach(p=>x.lineTo(m+p[0]*r,m+p[1]*r));x.fill()}
+ x.fillStyle='#fff';[[-.42,-.5,.17],[.3,-.2,.09],[-.1,.35,.08]].forEach(([a,b,s])=>{x.beginPath();for(let i=0;i<8;i++){const z=i%2?s*.14:s,g=i*Math.PI/4;x.lineTo(m+(a+Math.sin(g)*z)*r,m+(b+Math.cos(g)*z)*r)}x.fill()})};
+let tint='#ff9a76',rot=0,speed=.004;
+const spin=()=>{const c=$('canvas.ball');if(c&&$('#over').hidden){drawBall(c,rot,tint);rot+=speed}if(!calm)requestAnimationFrame(spin)};
+const seed=n=>{let v=n;return()=>(v=v*16807%2147483647)/2147483647};
+{const r=seed(27);let h='';[['#7d2140',150,26],['#56102d',90,20],['#33061a',45,15]].forEach(([f,base,n],l)=>{let d='M0 300',x=0;while(x<1200){const w=1200/n*(.6+r()*.8),y=300-base-r()*110;d+=`V${y}`;if(r()>.7)d+=`l${w*.5} -${30+r()*30}l${w*.5} ${30}V${y}`;else d+=`h${w}`;x+=w}h+=`<path fill="${f}" d="${d}V300z"/>`;
+ if(l<2)for(let i=0;i<50;i++)h+=`<rect x="${r()*1200}" y="${300-r()*(base+10)}" width="4" height="6" fill="#ffc27a" opacity="${l?.9:.5}"/>`});$('#sky').innerHTML=h}
+const spark=g=>`<svg viewBox="0 0 30 80" class="${g?'gone':''}" aria-hidden="true"><path d="M15 78V20" stroke="#8c6070" stroke-width="3"/><path d="M15 34V14" stroke="#33061a" stroke-width="5"/><g stroke="#ff6a4d" stroke-width="2.5" stroke-linecap="round"><path d="M15 2v8M4 6l6 6M26 6l-6 6M2 17h7M28 17h-7M5 28l6-6M25 28l-6-6"/></g><circle cx="15" cy="16" r="4" fill="#ffd166"/></svg>`;
+const DOT={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const die=n=>`<svg class="die" viewBox="0 0 100 106" role="img" aria-label="Die showing ${n}"><rect y="6" width="100" height="100" rx="20" fill="#a8321d"/><rect width="100" height="100" rx="20" fill="#ff6a4d"/>${DOT[n].map(d=>`<circle cx="${22+(d-1)%3*28}" cy="${22+Math.floor((d-1)/3)*28}" r="9" fill="#fff3ea"/>`).join('')}</svg>`;
+
+/* ---------- math ---------- */
+const solve=ns=>{const go=a=>{if(a.length<2)return Math.abs(a[0].v-24)<1e-6?a[0].s:null;for(let i=0;i<a.length;i++)for(let j=0;j<a.length;j++){if(i===j)continue;const p=a[i],q=a[j],rest=a.filter((_,k)=>k!==i&&k!==j),o=[];if(i<j)o.push([p.v+q.v,'+'],[p.v*q.v,'×']);o.push([p.v-q.v,'−']);if(q.v&&Number.isInteger(p.v/q.v))o.push([p.v/q.v,'÷']);for(const[v,s]of o){const r=go([...rest,{v,s:`(${p.s} ${s} ${q.s})`}]);if(r)return r}}return null};const s=go(ns.map(v=>({v,s:''+v})));return s&&s.slice(1,-1)};
+const quad=()=>{for(;;){const n=[0,0,0,0].map(()=>1+R(9)),s=solve(n);if(s)return{n,s}}};
+const sum=lv=>{const t=R(4);let q,a;if(t<1){const x=6+R(20+lv*6),y=5+R(20+lv*6);q=`${x} + ${y}`;a=x+y}else if(t<2){const y=3+R(12+lv*3),z=3+R(20+lv*4);q=`${y+z} − ${y}`;a=z}else if(t<3){const x=3+R(7+Math.min(4,lv)),y=3+R(7);q=`${x} × ${y}`;a=x*y}else{const x=3+R(7),y=3+R(8);q=`${x*y} ÷ ${x}`;a=y}
+ const o=new Set([a]);while(o.size<3){const v=a+pick([-10,-3,-2,-1,1,2,3,10]);if(v>=0)o.add(v)}return{q,a,o:shuf([...o])}};
+
+/* ---------- game flow ---------- */
+let busy=false,snap=null;
+const start=()=>{S.names=S.names.map(n=>n.trim().slice(0,16));S.scores=S.names.map(()=>0);Object.assign(S,{turn:0,phase:'spin',card:null,hist:[],bag:[],mult:1,next:4+R(2)});try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}render()};
+const nextCat=()=>{if(!S.bag.length)S.bag=shuf(S.on.flatMap(k=>Array(CATS[k].w).fill(k)));const last=S.card?.k;let i=S.bag.findIndex(k=>k!==last);return S.bag.splice(Math.max(0,i),1)[0]};
+const make=k=>{const c={k,step:0};
+ if(k==='trivia'){c.i=deal(k,TRIVIA.length);c.o=shuf([1,2,3,4])}
+ if(k==='dare')c.i=deal(k,DARES.length);if(k==='take')c.i=deal(k,TAKES.length);
+ if(k==='make')Object.assign(c,quad());
+ if(k==='rush'||k==='act')c.got=0;
+ if(k==='dice')Object.assign(c,{sum:0,die:5});
+ if(k==='duel'){c.total=c.left=13+R(7);c.foe=null}
+ return c};
+const drop=()=>{if(busy)return;busy=true;snap=JSON.stringify({...S,hist:[]});const k=nextCat();tint=CATS[k].c;speed=.16;$('canvas.ball')?.classList.remove('up');[0,1,2,3,4,5].forEach(i=>beep(900-i*90,.1,i*.15));
+ setTimeout(()=>{busy=false;speed=.004;if(S.phase!=='spin')return;S.card=make(k);S.phase='card';render()},calm?100:1250)};
+const again=()=>{S.card=make(nextCat());render()};
+const finish=(d,msg,sub='')=>{const pts=Object.entries(d).filter(([,v])=>v);S.hist=[...S.hist,snap||JSON.stringify({...S,phase:'spin',card:null,hist:[]})].slice(-12);
+ pts.forEach(([i,v])=>S.scores[i]=Math.max(0,S.scores[i]+v*S.mult));S.card.res={msg,sub,pts:pts.map(([i,v])=>`${nm(i)} +${v*S.mult}`).join(', ')};S.card.end=0;S.mult=1;S.phase='result';pts.length?win():lose();render()};
+const advance=()=>{S.turn++;if(S.len&&S.turn>=S.len*S.scores.length)S.phase='end';
+ else if(S.turn>=S.next){S.next=S.turn+5+R(3);S.phase='surprise';
+  if(S.pour!=='off'&&R(3)){S.sur={t:'Surprise pour',x:DRINKS[deal('drink',DRINKS.length)].replace('{d}',S.pour==='soft'?'something alcohol-free':'whatever you’re having'),a:'',pour:1}}
+  else{const t=TWISTS[deal('twist',TWISTS.length)];S.sur={t:t[0],x:t[1],a:t[2]}}win()}
+ else S.phase='spin';if(S.phase==='end')win();render()};
+const undo=()=>{const h=S.hist.pop();if(!h)return;const{names,mute,used,hist}=S;S={...JSON.parse(h),names,mute,used,hist};render()};
+const best=()=>{const m=Math.max(...S.scores);return S.scores.map((v,i)=>v===m?i:-1).filter(i=>i>=0)};
+const RUN={rush:45,act:60};
+const go={
+ start,drop,again,undo,advance,
+ add(){S.names.push('');render();$('#n'+(S.names.length-1)).focus()},
+ del(i){S.names.splice(i,1);render()},
+ len(v){S.len=+v;render()},pour(v){S.pour=v;render()},
+ cat(k){S.on=S.on.includes(k)?S.on.filter(x=>x!==k):[...S.on,k];if(!S.on.length)S.on=[k];S.bag=[];render()},
+ mute(){S.mute=!S.mute;render();beep(660)},
+ full(){const e=document.documentElement;try{(document.fullscreenElement?document.exitFullscreen():e.requestFullscreen())?.catch(()=>{})}catch{}},
+ finish(){S.phase='end';render();win()},setup(){S.phase='setup';S.card=null;render()},
+ test(){party.begin(Date.now()+10400,true)},
+ run(){const c=S.card;c.step=1;c.end=Date.now()+RUN[c.k]*1000;if(c.k==='rush')c.q=sum(0);else c.i=deal('act',ACTS.length);beep(880);render()},
+ ans(v){const c=S.card;if(c.k!=='rush'||c.step!==1)return;if(+v===c.q.a){c.got++;beep(700+c.got*25)}else{c.got=Math.max(0,c.got-1);beep(180,.2,0,'sawtooth');c.bad=1}c.q=sum(c.got);render();c.bad=0},
+ word(v){const c=S.card;c.got+=+v;beep(+v?900:300);c.i=deal('act',ACTS.length);render()},
+ tri(v){finish(+v===1?{[who()]:3}:{},+v===1?'Correct!':'Not this time','The answer: '+TRIVIA[S.card.i][1])},
+ show(){finish({},'Nobody got it',S.card.s+' = 24')},
+ solved(i){finish({[i]:3},nm(i)+' cracked it','One way: '+S.card.s+' = 24')},
+ lowest(i){finish({[i]:3},nm(i)+' stands alone')},nolow(){S.card.redo=1;beep(300);render()},
+ foe(i){const c=S.card;c.foe=+i;c.step=1;c.cur=pick([who(),c.foe]);beep(700);render()},
+ take(n){const c=S.card;n=+n;if(c.k!=='duel'||n>c.left)return;c.left-=n;beep(500+c.left*20);if(!c.left)return finish({[c.cur]:4},nm(c.cur)+' takes the last sparkler');c.last=`${nm(c.cur)} took ${n}.`;c.cur=c.cur===who()?c.foe:who();render()},
+ roll(){const c=S.card;c.die=1+R(6);c.step=1;if(c.die===1)return finish({},'Busted!',`A 1 wipes out ${c.sum}.`);c.sum+=c.die;beep(300+c.sum*18);render()},
+ bank(){const c=S.card;finish({[who()]:Math.floor(c.sum/4)},'Banked '+c.sum)},
+ did(v){finish(+v?{[who()]:3}:{},+v?'Dare done':'Chickened out')},
+ guess(v){S.card.g=v;S.card.step=1;beep(700);render()},
+ vote(v){const c=S.card,hit=v===c.g;finish(v==='tie'?{[who()]:1}:hit?{[who()]:3}:{},v==='tie'?'A split room':hit?'Read the room':'Misread the room')},
+ sur(i){const a=S.sur.a,s=S.scores;if(a==='double')S.mult=2;if(a==='all')s.forEach((_,j)=>s[j]++);if(a==='last'){const m=Math.min(...s);s.forEach((v,j)=>{if(v===m)s[j]+=2})}if(a==='gift')s[+i]++;S.hist=[];S.phase='spin';render()},
+ closeover(v){party.close(v)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const[a,v]=b.dataset.a.split(':');go[a](v)}});
+document.addEventListener('input',e=>{if(/^n\d+$/.test(e.target.id)){S.names[+e.target.id.slice(1)]=e.target.value;save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^n\d+$/.test(e.target.id)){const n=$('#n'+(+e.target.id.slice(1)+1));n?n.focus():e.target.blur()}});
+
+/* ---------- screens ---------- */
+const B=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
+const people=(a,skip=-1)=>`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${S.scores.map((_,i)=>i===skip?'':B(a+':'+i,E(i))).join('')}</div>`;
+const timer=c=>`<div class="bar"><i id="left" style="width:100%"></i></div>`;
+const VIEW={
+ rush:c=>c.step?`${timer(c)}<p class="big ${c.bad?'nope':''}">${c.q.q}</p><div class="trio">${c.q.o.map(o=>B('ans:'+o,o)).join('')}</div><p style="margin:16px 0 0"><b>${c.got}</b> points so far</p>`:
+  `<h2>45 seconds of mental math</h2><p>Tap the right answer as fast as you can. Each one scores 1 point, and a miss costs 1. It gets harder as you go.</p>${B('run','Start the clock','go')}`,
+ make:c=>`<h2>Everyone: make 24</h2><p>Use all four numbers once each with +, −, × or ÷. First to shout a working answer gets 3 points.</p><div class="nums">${c.n.map(n=>`<span>${n}</span>`).join('')}</div><p><b>Who got it?</b></p>${people('solved')}<p style="margin:12px 0 0">${B('show','Nobody, show the answer','quiet')}</p>`,
+ duel:c=>c.step?`<h2>${E(c.cur)}, your move</h2><p>${c.last?esc(c.last)+' ':'You were picked to go first. '}<b>${c.left} left.</b></p><div class="sparks">${Array.from({length:c.total},(_,i)=>spark(i>=c.left)).join('')}</div><div class="trio">${[1,2,3].map(n=>`<button data-a="take:${n}" ${n>c.left?'disabled':''} aria-label="Take ${n}">${n}</button>`).join('')}</div><p class="note">Take 1, 2 or 3. Whoever takes the last sparkler wins 4 points.</p>`:
+  `<h2>Pick someone to duel</h2><p>There are ${c.total} sparklers. You take turns removing 1, 2 or 3. Whoever takes the last one wins 4 points. There is a winning trick to it.</p>${people('foe',who())}`,
+ dice:c=>`<h2>${c.step?c.sum+' in the pot':'How greedy are you?'}</h2>${die(c.die)}<p>${c.step?`Bank it now for <b>${Math.floor(c.sum/4)} point${Math.floor(c.sum/4)===1?'':'s'}</b>, or roll again and risk it all.`:'Roll as often as you like to grow the pot. Every 4 in the pot is worth 1 point. Roll a 1 and you lose everything.'}</p><div class="row">${B('roll',c.step?'Roll again':'Roll','go')}${c.step?B('bank','Bank it','" style="min-height:58px'):''}</div>`,
+ low:c=>`<h2>${c.redo?'No winner? Throw again':'Everyone: fists out'}</h2><p>On “three, two, one”, everyone shows 1 to 5 fingers. The lowest number that nobody else picked wins 3 points. Talking, bluffing and lying are allowed.</p><p><b>Who won?</b></p>${people('lowest')}<p style="margin:12px 0 0">${B('nolow','All matched, go again','quiet')}</p>`,
+ trivia:c=>`<h2 style="font-size:clamp(26px,3.8vw,46px);line-height:1.15">${TRIVIA[c.i][0]}</h2><div class="grid">${c.o.map(o=>B('tri:'+o,TRIVIA[c.i][o])).join('')}</div><p class="note">Worth 3 points. No help from the room.</p>`,
+ act:c=>c.step?`${timer(c)}<p class="big word">${ACTS[c.i]}</p><div class="row">${B('word:1','Got it','go')}${B('word:0','Pass')}</div><p style="margin:16px 0 0"><b>${c.got}</b> points so far</p>`:
+  `<h2>${E(who())}, face away from the screen</h2><p>Everyone else acts out each word together, with no talking. You have 60 seconds to guess as many as you can, for 1 point each. Someone else taps the buttons.</p>${B('run','Ready, go','go')}`,
+ take:c=>`<h2>“${TAKES[c.i]}”</h2>${c.step?`<p>${E(who())} says most of the room will <b>${c.g}</b>. On three, everyone else votes thumbs up or down. What did most of them do?</p><div class="grid">${B('vote:agree','Agreed')}${B('vote:disagree','Disagreed')}${B('vote:tie','Even split')}</div>`:`<p>${E(who())}, predict the room. Guess right for 3 points.</p><div class="grid">${B('guess:agree','Most will agree')}${B('guess:disagree','Most will disagree')}</div>`}`,
+ dare:c=>`<h2 style="font-size:clamp(28px,4.4vw,52px);line-height:1.12">${DARES[c.i]}</h2><p>The group decides if it counts. Worth 3 points.</p><div class="row">${B('did:1','Nailed it','go')}${B('did:0','Chickened out')}</div>`};
+const SCREEN={
+ setup:()=>`<div class="setup"><div class="poster"><div class="pole"><canvas class="ball" aria-hidden="true"></canvas></div><h1 style="margin-top:.35em">Midnight mix</h1><p>Math, strategy and party challenges until the ball drops.</p></div><div>
+ <fieldset><legend>Who’s playing?</legend>${S.names.map((n,i)=>`<div class="name"><input id="n${i}" maxlength="16" autocomplete="off" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" value="${esc(n)}">${S.names.length>3?`<button data-a="del:${i}" aria-label="Remove player ${i+1}">Remove</button>`:''}</div>`).join('')}${S.names.length<8?B('add','Add a player'):''}</fieldset>
+ <fieldset><legend>Game length</legend><div class="opts">${['0','3','6'].map(k=>`<button data-a="len:${k}" aria-pressed="${S.len==k}">${LEN[k]}</button>`).join('')}</div></fieldset>
+ <fieldset><legend>Surprise drink cards</legend><div class="opts">${Object.keys(POUR).map(k=>`<button data-a="pour:${k}" aria-pressed="${S.pour===k}">${POUR[k]}</button>`).join('')}</div><p class="note">A surprise turns up every 5 to 7 turns. Sips only, and anyone can pass.</p></fieldset>
+ <fieldset><legend>Challenges in the mix</legend><div class="opts">${Object.keys(CATS).map(k=>`<button data-a="cat:${k}" aria-pressed="${S.on.includes(k)}">${CATS[k].n}</button>`).join('')}</div></fieldset>
+ <div class="row" style="justify-content:start">${B('start','Start the game','go')}${B('test','Preview the countdown','quiet')}</div></div></div>`,
+ spin:()=>`<div class="pole"><canvas class="ball up" aria-hidden="true"></canvas></div><h2 tabindex="-1">${E(who())}, you’re up</h2><p>${S.len?`Round ${Math.floor(S.turn/S.scores.length)+1} of ${S.len}`:`Round ${Math.floor(S.turn/S.scores.length)+1}`}${S.mult>1?'. This turn is worth double points':''}</p><div class="row">${B('drop','Drop the ball','go')}${S.hist.length?B('undo','Undo last turn','quiet'):''}</div>`,
+ card:()=>{const c=S.card,k=CATS[c.k];return`<div class="card" style="--c:${k.c}"><div class="top"><span>${k.n}</span><span>${E(who())}${S.mult>1?', double points':''}</span></div><div class="in">${VIEW[c.k](c)}</div></div>${c.step?'':`<p style="margin:16px 0 0">${B('again','Swap this card','quiet')}</p>`}`},
+ result:()=>{const r=S.card.res;return`<div class="card" style="--c:${CATS[S.card.k].c}"><div class="top"><span>${CATS[S.card.k].n}</span></div><div class="in"><h2>${esc(r.msg)}</h2>${r.sub?`<p>${esc(r.sub)}</p>`:''}<p class="big word">${r.pts?esc(r.pts):'No points'}</p><div class="row">${B('advance','Next','go')}${B('undo','Undo','quiet')}</div></div></div>`},
+ surprise:()=>{const s=S.sur;return`<div class="card" style="--c:#ff6a4d"><div class="top"><span>Surprise!</span></div><div class="in">${s.pour?`<svg viewBox="0 0 120 120" width="130" aria-hidden="true"><g id="g"><path d="M34 14h26l-4 46a9 9 0 0 1-18 0z" fill="#ffc8bb"/><path d="M36 30h22l-2.500 30a9 9 0 0 1-17 0z" fill="#ffb52e"/><path d="M47 68v34M33 104h28" stroke="#33061a" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="46" r="2.500" fill="#fff"/><circle cx="51" cy="38" r="2" fill="#fff"/></g><use href="#g" transform="translate(122 4) scale(-1 1) rotate(-8 47 60)"/></svg>`:''}<h2>${s.t}</h2><p style="font-size:1.25em">${s.x}</p>${s.a==='gift'?people('sur'):B('sur',s.pour?'Cheers, carry on':'Let’s go','go')}${s.pour?'<p class="note">Not feeling it? Pass, no penalty.</p>':''}</div></div>`},
+ end:()=>{const w=best(),o=S.scores.map((v,i)=>[i,v]).sort((a,b)=>b[1]-a[1]),m=Math.max(1,o[0][1]);return`<h1 tabindex="-1">${w.length>1?w.map(E).join(' and ')+' tie it':E(w[0])+' wins the night'}</h1><div class="podium">${o.map(([i,v])=>`<div class="${w.includes(i)?'w':''}"><span>${E(i)}</span><i style="height:${60+v/m*170}px">${v}</i></div>`).join('')}</div><div class="row">${B('start','Play again','go')}${B('setup','Change players')}</div>`}};
+let shown='';
+const render=()=>{save();const p=S.phase,play=!['setup','end'].includes(p);$('#main').innerHTML=SCREEN[p]();
+ $('#tools').innerHTML=B('mute',S.mute?'Sound off':'Sound on')+(document.fullscreenEnabled?B('full','Full screen'):'')+(play?B('finish','End game'):'');
+ $('#scores').hidden=!play;$('#scores').style.display=play?'':'none';$('#scores').innerHTML=play?S.scores.map((v,i)=>`<div class="${i===who()?'on':''}"><span>${E(i)}</span><strong>${v}</strong></div>`).join(''):'';
+ const key=p+S.turn+(S.card?.step??'');if(key!==shown&&shown){scrollTo(0,0);const f=p==='setup'?null:$('#main .go')||$('#main h2');if(f){if(f.tagName==='H2')f.tabIndex=-1;f.focus({preventScroll:true})}}shown=key;
+ if(calm){const c=$('canvas.ball');if(c)drawBall(c,1,tint)}tick()};
+
+/* ---------- midnight ---------- */
+const newYear=()=>new Date(new Date().getFullYear()+1,0,1).getTime();
+let mid=newYear();
+const party={at:0,fake:false,done:false,muted:false,last:-1,
+ begin(at,fake){this.at=at;this.fake=fake;this.done=false;this.last=-1;const c=S.card;if(S.phase==='card'&&RUN[c.k]&&c.step){c.step=0;c.got=0;c.end=0;render()}$('#over').hidden=false;$('#over').innerHTML='<h2 id="om"></h2><p class="big" id="on" role="timer"></p><div class="row" id="ob"></div>';this.tick()},
+ tick(){if(!this.at||this.done)return;const s=Math.ceil((this.at-Date.now())/1000);if(s<=0)return this.boom();if(s===this.last)return;this.last=s;$('#on').textContent=s;$('#om').textContent=s>10?'Glasses up, everyone together':'Count it down!';if(s<=10)beep(s<4?880:660,.18);$('#ob').innerHTML=s>10?B('closeover:hide','Back to the game','quiet'):''},
+ boom(){this.done=true;const y=new Date(this.fake?mid:this.at).getFullYear(),play=!['setup','end'].includes(S.phase);if(!this.fake)mid=newYear();win();setTimeout(win,500);setTimeout(win,1000);
+  $('#over').innerHTML=`<canvas></canvas><h1 class="big hny">Happy ${y}!</h1><p style="font-size:1.4em">${this.fake?'That’s the preview. The real one runs by itself at midnight.':'Cheers to all of you.'}</p><div class="row">${!this.fake&&play?B('closeover:end','See final scores','go')+B('closeover:keep','Keep playing'):B('closeover:keep','Close','go')}</div>`;this.confetti()},
+ confetti(){const c=$('#over canvas'),x=c.getContext('2d'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,col=['#ff6a4d','#ffd166','#8fd6f2','#ffa3c4','#fff3ea'],P=Array.from({length:180},()=>({x:Math.random()*W,y:Math.random()*H*(calm?1:-1),v:1.5+Math.random()*3,s:5+Math.random()*9,a:Math.random()*6,c:pick(col)}));
+  const f=()=>{if(!c.isConnected)return;x.clearRect(0,0,W,H);P.forEach(p=>{p.y+=p.v;p.a+=.06;if(p.y>H+20)p.y=-20;x.save();x.translate(p.x+Math.sin(p.a)*14,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(!calm)requestAnimationFrame(f)};f()},
+ close(v){$('#over').hidden=true;$('#over').innerHTML='';if(v==='hide')this.muted=true;else if(!this.fake){this.muted=false;if(S.len===0&&v==='keep')S.len=0}this.at=0;if(v==='end')go.finish()}};
+let sec=-1;
+function tick(){const now=Date.now(),left=mid-now,s=Math.max(0,Math.ceil(left/1000)),p=n=>String(n).padStart(2,'0');
+ const d=Math.floor(s/86400);$('#clock').textContent=(d?d+(d>1?' days ':' day '):'')+`${p(Math.floor(s/3600)%24)}:${p(Math.floor(s/60)%60)}:${p(s%60)} to midnight`;
+ if(d)$('#clock').textContent=$('#clock').textContent.replace('midnight',new Date(mid).getFullYear());
+ if(!party.at||party.fake){if(left<=0){if(left>-300000)party.begin(mid,false);else mid=newYear()}else if(left<=(party.muted?10000:60000))party.begin(mid,false)}
+ party.tick();
+ const c=S.card;if(S.phase==='card'&&c.end){const t=c.end-now,b=$('#left');if(b)b.style.width=Math.max(0,t/RUN[c.k]/10)+'%';const q=Math.ceil(t/1000);if(q!==sec&&q<=5&&q>0)beep(500,.06);sec=q;if(t<=0)finish({[who()]:c.got},'Time!',c.k==='act'?`${c.got} guessed`:'')}}
+setInterval(tick,100);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.phase!=='setup')try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}});
+
+const boot=d=>{let o=d&&d.names?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&Array.isArray(o.names)&&SCREEN[o.phase])S={...fresh(),...o};render();spin()};
+const hot=window.claude?.hot;hot?.snapshot(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
